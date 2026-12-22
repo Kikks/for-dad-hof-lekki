@@ -2,6 +2,7 @@
  * Minimal native-element player used only when E3's src/media/player.ts is absent.
  * Same PlayerHandle shape, poster-first, one active at a time, emits the bus media events.
  */
+import { setSource } from '../media/stream';
 import type { MediaEntry, PlayerHandle, PlayerOptions } from './contracts';
 import { bus } from './bus';
 import { h, icon } from './dom';
@@ -43,7 +44,8 @@ export function mountNativePlayer(host: HTMLElement, e: MediaEntry, o: PlayerOpt
     const isVideo = e.kind === 'video' && e.video;
     const m = (isVideo ? h('video', { playsinline: true, preload: 'metadata', poster: e.video!.poster }) : h('audio', { preload: 'metadata' })) as HTMLMediaElement;
     m.className = 'nplayer__media media-leaf';
-    m.src = isVideo ? e.video!.p720 : e.audio!.m4a;
+    if (isVideo) setSource(m as HTMLVideoElement, e.video!.hls ?? e.video!.p720 ?? '');
+    else m.src = e.audio!.m4a;
     m.controls = true;
     if (e.captions) {
       m.crossOrigin = 'anonymous';

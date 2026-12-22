@@ -1,5 +1,5 @@
 /**
- * 2 — The Walkway. Phone: a depth stack (each photo grows toward you on a sticky
+ * 02 — The Walkway. Phone: a depth stack (each photo grows toward you on a sticky
  * wrapper, lights at centre, exits to its side). Desktop: a CSS-3D one-point corridor
  * of real <img>s on alternating walls; scroll dollies the camera, the cursor turns the head.
  */
@@ -8,13 +8,13 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { fx } from '../core/fx';
 import { h, qsa, clamp } from '../core/dom';
 import { picture, loop } from '../core/assets';
-import { section, heading, light, onProgress, MQ, isCorridor, type SceneModule } from './kit';
+import { section, heading, light, onProgress, MQ, type SceneModule } from './kit';
 
 const D = 720; // corridor spacing (px of depth between stations)
 
 export const walkway: SceneModule = {
   id: 'walkway',
-  title: 'The walkway',
+  title: 'The Walkway',
   layout: 'flow',
   available: (s) => s.walkway.stations.length > 0,
 
@@ -24,7 +24,7 @@ export const walkway: SceneModule = {
     const stations = w.stations.map((st, i) =>
       h(
         'div',
-        { class: 'wk-station', 'data-i': i, 'data-side': i % 2 ? 'r' : 'l', 'data-status': st.status },
+        { class: 'wk-station', 'data-i': i, 'data-side': i % 2 ? 'r' : 'l' },
         h(
           'figure',
           { class: 'wk-fig', tabindex: '0' },
@@ -39,7 +39,7 @@ export const walkway: SceneModule = {
         'header',
         { class: 'wk-intro wrap' },
         heading('walkway', w.title),
-        h('p', { class: 'display-s wk-lead', 'data-line': 'walkway:0' }, w.lead),
+        h('div', { class: 'wk-lead', 'data-line': 'walkway:0' }, w.intro.map((l, i) => h('p', { class: i ? 'body-l' : 'display-s' }, l))),
       ),
       h(
         'div',
@@ -52,6 +52,7 @@ export const walkway: SceneModule = {
           h('p', { class: 'wk-caption body-l', 'aria-hidden': 'true' }),
         ),
       ),
+      h('div', { class: 'wk-outro wrap' }, w.outro.map((l, i) => h('p', { class: i ? 'display-m wk-outro__call' : 'display-s' }, l))),
     );
     return el;
   },
@@ -81,7 +82,6 @@ export const walkway: SceneModule = {
     figs.forEach((f, i) => {
       const act = () => {
         light(f);
-        if (!isCorridor()) return;
         setLit(i);
       };
       f.addEventListener('click', act);
@@ -89,55 +89,29 @@ export const walkway: SceneModule = {
     });
 
     const off = onProgress('walkway', (p) => fx.scene('walkway', p));
+    // The way out: each line rises as it comes into view.
+    qsa<HTMLElement>('.wk-outro > p, .wk-lead > p', el).forEach((l) =>
+      gsap.from(l, { autoAlpha: 0, y: 28, duration: 1, ease: 'power2.out', scrollTrigger: { trigger: l, start: 'top 85%', toggleActions: 'play none none reverse' } }),
+    );
 
-    /* Phone / portrait: depth stack on sticky wrappers */
-    mm.add({ stack: MQ.stack, rm: MQ.rm }, (c) => {
-      const { stack, rm } = c.conditions as { stack: boolean; rm: boolean };
-      if (!stack) return;
-      el.classList.remove('is-corridor');
-      const sts = stations.map((st, i) => {
-        const fig = figs[i];
-        const side = st.dataset.side === 'r' ? 1 : -1;
-        const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-        if (rm) tl.fromTo(fig, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2 }, 0.15).to(fig, { autoAlpha: 0, duration: 0.15 }, 0.85);
-        else
-          tl.fromTo(fig, { scale: 0.42, autoAlpha: 0, yPercent: 6 }, { scale: 1, autoAlpha: 1, yPercent: 0, duration: 0.38, ease: 'power1.out' }, 0)
-            .to(fig, { xPercent: side * 70, autoAlpha: 0, rotate: side * 3, duration: 0.25, ease: 'power1.in' }, 0.75);
-        return ScrollTrigger.create({
-          trigger: st,
-          start: 'top bottom',
-          end: 'bottom top',
-          onUpdate: (s) => {
-            tl.progress(s.progress);
-            const on = s.progress > 0.36 && s.progress < 0.78;
-            if (on && litIdx !== i) {
-              litIdx = i;
-              light(fig);
-              fx.sfx('shimmer', { pan: side * 0.6 });
-            } else if (!on && litIdx === i) {
-              fig.removeAttribute('data-lit');
-              litIdx = -1;
-            }
-          },
-        });
-      });
-      return () => {
-        sts.forEach((s) => s.kill());
-        gsap.set(figs, { clearProps: 'all' });
-      };
-    });
-
-    /* Desktop landscape: CSS-3D corridor, pinned by sticky */
-    mm.add({ corridor: MQ.corridor, rm: MQ.rm, fine: MQ.fine }, (c) => {
+    /* A CSS-3D corridor, pinned by sticky, on every screen. Wide screens hang the photos on
+       both walls; a phone held upright walks straight down the middle, each photo coming to
+       meet DAD nearly full-width before it passes by on its side. */
+    mm.add({ any: "all", corridor: MQ.corridor, rm: MQ.rm, fine: MQ.fine }, (c) => {
       const { corridor, rm, fine } = c.conditions as { corridor: boolean; rm: boolean; fine: boolean };
-      if (!corridor) return;
       el.classList.add('is-corridor');
+      el.classList.toggle('is-portrait', !corridor);
       const n = stations.length;
-      const X = () => Math.min(window.innerWidth * 0.29, 520);
+      const X = () => (corridor ? Math.min(window.innerWidth * 0.29, 520) : window.innerWidth * 0.1);
+      const TURN = corridor ? 26 : 9;
+      // Where a photo is lit and its words shown (relative depth to the camera).
+      const LIT: [number, number] = corridor ? [-1000, 60] : [-700, -150];
+      // Where a photo has passed DAD and fades away: [start depth, length].
+      const PASS: [number, number] = corridor ? [120, 260] : [-230, 170];
       const place = () =>
         stations.forEach((st, i) => {
           const side = st.dataset.side === 'r' ? 1 : -1;
-          gsap.set(st, { x: side * X(), z: -(i + 1) * D, rotationY: -side * 26, xPercent: -50, yPercent: -50 });
+          gsap.set(st, { x: side * X(), z: -(i + 1) * D, rotationY: -side * TURN, xPercent: -50, yPercent: -50 });
         });
       place();
       let camZ = 0;
@@ -148,11 +122,11 @@ export const walkway: SceneModule = {
         stations.forEach((st, i) => {
           const rel = -(i + 1) * D + camZ;
           const fadeIn = clamp((rel + 4600) / 1400);
-          const fadeOut = 1 - clamp((rel - 120) / 260);
+          const fadeOut = 1 - clamp((rel - PASS[0]) / PASS[1]);
           const o = fadeIn * fadeOut;
           st.style.opacity = String(o);
           st.style.visibility = rel > 400 || o < 0.01 ? 'hidden' : 'visible';
-          if (rel > -1000 && rel < 60) best = i;
+          if (rel > LIT[0] && rel < LIT[1]) best = i;
         });
         setLit(best);
       };

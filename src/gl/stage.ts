@@ -376,7 +376,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
       lastActivity = performance.now();
     }),
     bus.on('light:gather', ({ x, y }) => {
-      if (sceneId === 'lamps' || sceneId === 'table') srcOverride = { x: x / W, y: y / H };
       gather(x, y);
     }),
     bus.on('prayer:hold', ({ on }) => {
@@ -466,12 +465,15 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     const mean = dts.reduce((a, b) => a + b, 0) / dts.length;
     const sd = Math.sqrt(dts.reduce((a, b) => a + (b - mean) * (b - mean), 0) / dts.length);
     const lowPower = Math.abs(mean - 33.3) < 2.5 && sd < 1.5; // iOS Low Power Mode / 30 Hz cap
-    if (p75 > 20) {
+    // Phones run at 30-50 fps more often than not; the light is what makes the walk feel alive
+    // there, so a phone keeps tier 1 (one pass, no rays) unless it is truly struggling.
+    const slow = coarse ? (tier > 1 ? 26 : 40) : 20;
+    if (p75 > slow) {
       badSince ||= now;
       if (now - badSince > 2000) {
         badSince = 0;
         dts.length = 0;
-        const floor: Tier = lowPower ? 1 : 0;
+        const floor: Tier = lowPower || (coarse && p75 < 40) ? 1 : 0;
         if (tier > floor) setTier((tier - 1) as Tier);
       }
     } else badSince = 0;
@@ -565,7 +567,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
       target.lx = ringRect.cx / W;
       target.ly = ringRect.cy / H;
     }
-    if (sceneId === 'song') target.la += 0.2 * level;
     const k = isReduced() ? 1 : damp(dt, 4);
     mixGrade(cur, target, k, cur);
 

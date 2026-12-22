@@ -85,30 +85,17 @@ export const GRADES: Record<SceneId, Entry> = {
     from: { lift: [0.01, 0.012, 0.026], shade: 0.22, vig: 0.5, sat: 0.6, sepia: 0, bri: 0.9, lx: 0.5, ly: 0.42, lr: 0.28, lcol: PALETTE.gold, la: 0.1, rays: 0.25, dcol: [0.9, 0.86, 0.78], da: 0.6 },
     to: { lift: [0.03, 0.02, 0.008], sat: 0.95, sepia: 0.15, bri: 1, la: 0.35, rays: 0.45, dcol: PALETTE.gold },
   },
-  sayings: {
-    from: { lift: [0.022, 0.013, 0.002], shade: 0.35, vig: 0.7, sat: 0.7, sepia: 0.2, bri: 0.9, lx: 0.5, ly: -0.1, lr: 0.45, lcol: PALETTE.gold, la: 0.2, rays: 0.3, da: 0.45 },
-  },
-  lamps: {
-    from: { lift: [0.026, 0.012, 0], shade: 0.3, vig: 0.65, sat: 0.85, sepia: 0.25, bri: 0.95, lx: 0.5, ly: 0.45, lr: 0.3, lcol: PALETTE.ember, la: 0.3, rays: 0.2, da: 0.55 },
-  },
   witnesses: {
     from: { lift: [0.02, 0.015, 0.01], shade: 0.22, vig: 0.55, sat: 0.9, sepia: 0.1, bri: 1, la: 0, rim: 0, dcol: PALETTE.gold, da: 0.5 },
     to: { lift: [0.032, 0.022, 0.012], rim: 0.25 },
+  },
+  kids: {
+    from: { lift: [0.03, 0.02, 0.008], shade: 0.2, vig: 0.5, sat: 1, sepia: 0.05, bri: 1.02, la: 0.15, lcol: PALETTE.gold, dcol: PALETTE.gold, da: 0.55 },
   },
   film: {
     from: { lift: [0, 0, 0], shade: 0.45, vig: 0.8, sat: 1, sepia: 0, bri: 1, lx: 0.5, ly: 0.5, lr: 0.3, lcol: PALETTE.gold, la: 0.3, da: 0.25 },
     to: { la: 0 },
     range: [0, 0.3],
-  },
-  father: {
-    from: { lift: [0.028, 0.014, 0], shade: 0.28, vig: 0.6, sat: 0.8, sepia: 0.2, bri: 0.95, lx: 0.12, ly: 0.72, lr: 0.4, lcol: PALETTE.ember, la: 0.2, da: 0.5 },
-  },
-  song: {
-    from: { lift: [0.028, 0.014, 0], shade: 0.2, vig: 0.5, sat: 0.8, sepia: 0.15, bri: 1, lx: 0.5, ly: -0.2, lr: 0.6, lcol: PALETTE.gold, la: 0.25, rays: 0.4, da: 0.7 },
-    to: { lift: [0.04, 0.026, 0.008], sat: 0.95 },
-  },
-  table: {
-    from: { lift: [0.03, 0.012, 0], shade: 0.32, vig: 0.72, sat: 0.85, sepia: 0.3, bri: 0.95, lx: 0.5, ly: 0.55, lr: 0.3, lcol: PALETTE.ember, la: 0.3, da: 0.45 },
   },
   turn: {
     from: { lift: [0.03, 0.012, 0], shade: 0.32, vig: 0.65, sat: 0.85, sepia: 0.3, bri: 0.95, lx: 0.5, ly: 0.62, lr: 0.5, lcol: PALETTE.dawn, la: 0, rays: 0, da: 0.45 },

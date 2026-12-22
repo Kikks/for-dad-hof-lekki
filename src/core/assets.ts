@@ -3,14 +3,14 @@
  * responsive <picture>s, muted atmosphere loops, or a graceful plate when a slot is empty.
  */
 import type { MediaEntry, ImageAsset } from './contracts';
-import { media } from '../media/manifest.generated';
+import { resolve } from '../media/final';
 import { bus, SCENE_ORDER, type SceneId } from './bus';
 import { h } from './dom';
 
 export function entry(slot: string | undefined): MediaEntry | undefined {
   if (!slot) return undefined;
   try {
-    return media(slot);
+    return resolve(slot);
   } catch {
     return undefined;
   }
@@ -118,7 +118,7 @@ let saveData = false;
 /** A muted, looping background video. Falls back to its poster (or a plate) when not possible. */
 export function loop(slot: string, scene: SceneId, cls = 'loop'): HTMLElement {
   const e = entry(slot);
-  if (!e?.video) return picture(slot, { cls, alt: '' });
+  if (!e?.video?.p720) return picture(slot, { cls, alt: '' });
   const portrait = matchMedia('(orientation: portrait) and (max-width: 767px)').matches;
   const src = (portrait && e.video.portrait) || e.video.p720;
   const el = h('video', {

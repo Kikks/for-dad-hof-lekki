@@ -79,12 +79,14 @@
   z-index: -1;
   background: radial-gradient(closest-side, rgb(8 10 16 / .86), rgb(8 10 16 / .6) 45%, rgb(8 10 16 / .22) 75%, transparent 100%);
 }
-.s-turn .tn-cue__listen,
-.s-turn .tn-cue__look {
+.s-turn .tn-cue__line {
+  grid-area: 1 / 1;
   margin: 0;
+  max-width: 24ch;
+  text-wrap: balance;
+  color: var(--text-dim, #c9c2b4);
   text-shadow: 0 1px 2px rgb(8 10 16 / .9), 0 0 24px rgb(8 10 16 / .75);
 }
-.s-turn .tn-cue__listen { color: var(--gold); letter-spacing: .3em; }
 .s-turn .tn-cue__look { color: var(--ivory); }
 @media (min-width: 1024px) {
   .s-turn .tn-cue { bottom: 6svh; }

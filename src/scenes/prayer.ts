@@ -1,35 +1,34 @@
-/** 11 — A Father's Prayer. His prayer; the light gathered on the walk becomes one flame. His prayer, our Amen. */
+/**
+ * 07 — Our Prayer for You. The candle is already lit when DAD arrives. The introduction, then the
+ * prayer a line at a time in the candle's light; the flame grows with every line; "In Jesus' name,
+ * Amen." Holding the button still brightens the flame.
+ */
 import { gsap } from 'gsap';
 import { fx } from '../core/fx';
 import { sceneP } from '../core/scroll';
 import { bus } from '../core/bus';
-import { h, words, qsa } from '../core/dom';
-import { playable, picture, entry } from '../core/assets';
-import type { PlayerHandle } from '../core/contracts';
-import { section, onProgress, crossing, onMedia, type SceneModule } from './kit';
+import { h } from '../core/dom';
+import { picture, entry } from '../core/assets';
+import { section, onProgress, crossing, MQ, type SceneModule } from './kit';
 
-let voice: PlayerHandle | null = null;
 /** Lit on arrival: E2's GL flame ignites from ~.5, the CSS flame is visible from 0. */
 const FLAME_MIN = 0.62;
+/** Scene progress: lines run from A to B, one at a time; the Amen lands at AMEN. */
+const A = 0.06, B = 0.8, AMEN = 0.84;
 
 export const prayer: SceneModule = {
   id: 'prayer',
-  title: 'A Father’s Prayer',
+  title: 'Our Prayer for You',
   layout: 'sticky',
   available: () => true,
 
   build({ story }) {
     const s = story.prayer;
-    const el = section('prayer', s.title, 'sticky', [1.5, 1.5]);
-    const host = h('div', { class: 'pr-player' });
-    const e = playable(s.voice);
-    if (e) voice = fx.player(host, e, { id: 'prayer:voice', kind: 'prayer', label: 'Hear the prayer', variant: 'audio' });
-    const lines = h('div', { class: 'pr-lines' });
-    s.lines.forEach((l) => {
-      const p = h('p', { class: 'pr-line display-s', 'data-t': l.t });
-      words(p, l.text);
-      lines.append(p);
-    });
+    const el = section('prayer', s.title, 'sticky', [5, 5]);
+    const lines = [
+      ...s.intro.map((t) => h('p', { class: 'pr-line pr-line--intro display-s' }, t)),
+      ...s.lines.map((t) => h('p', { class: 'pr-line display-m' }, t)),
+    ];
     el.append(
       h(
         'div',
@@ -37,76 +36,54 @@ export const prayer: SceneModule = {
         // The congregation, hands raised, barely there; with no such still the room is simply dark.
         entry(s.still) ? h('div', { class: 'bg pr-faces', 'aria-hidden': 'true' }, picture(s.still, { alt: '', sizes: '100vw', cls: 'cover' })) : null,
         h('div', { class: 'pr-flame', 'aria-hidden': 'true' }, h('span'), h('span'), h('span')),
-        h('div', { class: 'pr-copy' }, h('h2', { id: 'prayer-h', class: 'caps pr-title' }, s.title), s.lines.length ? lines : h('p', { class: 'pr-fallback display-s' }, s.fallback), host),
+        h('h2', { id: 'prayer-h', class: 'caps pr-title' }, s.title),
+        h('div', { class: 'pr-lines' }, lines, h('p', { class: 'pr-amen display-l' }, s.amen)),
         h('button', { type: 'button', class: 'btn btn--ghost pr-hold', 'aria-pressed': 'false' }, 'Hold to brighten the flame'),
-        h('p', { class: 'pr-amen display-l', 'aria-live': 'polite' }),
         h('div', { class: 'pr-anchor', 'data-line': 'prayer:0' }),
       ),
     );
     return el;
   },
 
-  mount({ story }, el) {
+  mount({ mm }, el) {
     const q = gsap.utils.selector(el);
-    const amenEl = el.querySelector<HTMLElement>('.pr-amen')!;
-    const lineEls = qsa<HTMLElement>('.pr-line', el);
-    let playing = false;
-    let raf = 0;
-    let said = false;
-
-    // The flame is already lit when he arrives; the prayer (or the scroll) only makes it grow.
-    const setFlame = (f: number) => {
-      const v = FLAME_MIN + f * (1 - FLAME_MIN);
+    // The flame grows with the prayer: from lit to full by the Amen.
+    const setFlame = (p: number) => {
+      const v = FLAME_MIN + Math.min(1, p / AMEN) * (1 - FLAME_MIN);
       el.style.setProperty('--flame', v.toFixed(3));
       fx.stage?.flame(v);
     };
-    const amen = () => {
-      if (said) return;
-      said = true;
-      amenEl.textContent = story.prayer.amen;
-      gsap.fromTo(amenEl, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 1.2, ease: 'power2.out' });
-      fx.sfx('amen');
-    };
-    const follow = () => {
-      if (!voice) return;
-      const d = voice.duration || 1;
-      const t = voice.currentTime;
-      setFlame(Math.min(0.8, (t / d) * 0.8));
-      lineEls.forEach((l, i) => l.toggleAttribute('data-now', t >= Number(l.dataset.t) && t < Number(lineEls[i + 1]?.dataset.t ?? Infinity)));
-      raf = requestAnimationFrame(follow);
-    };
-    onMedia('prayer:voice', {
-      play: () => {
-        playing = true;
-        cancelAnimationFrame(raf);
-        raf = requestAnimationFrame(follow);
-      },
-      pause: () => {
-        playing = false;
-        cancelAnimationFrame(raf);
-      },
-      end: () => {
-        playing = false;
-        cancelAnimationFrame(raf);
-        amen();
-      },
-    });
-
-    bus.on('scene:enter', ({ id }) => {
-      if (id !== 'prayer') return;
-      if (!playing) setFlame(Math.min(0.8, sceneP('prayer') * 0.95));
-      if (voice && fx.sound && !fx.jumping && !fx.mode.autoplay) voice.play().catch(() => {});
-    });
-    bus.on('scene:leave', ({ id }) => id === 'prayer' && voice?.pause());
-
     el.style.setProperty('--flame', String(FLAME_MIN));
-    const noVoiceAmen = crossing(0.78, amen);
-    const intro = gsap.timeline({ paused: true }).from(q('.pr-copy > *'), { autoAlpha: 0, y: 18, stagger: 0.08, duration: 0.2 }, 0.05);
-    onProgress('prayer', (p) => {
-      intro.progress(Math.min(1, p / 0.4));
-      if (!playing) setFlame(Math.min(0.8, p * 0.95));
-      if (!voice) noVoiceAmen(p);
-      fx.scene('prayer', p);
+    bus.on('scene:enter', ({ id }) => id === 'prayer' && setFlame(sceneP('prayer')));
+    const amen = crossing(AMEN, () => fx.sfx('amen'));
+
+    mm.add({ motion: MQ.motion, rm: MQ.rm }, (c) => {
+      const { rm } = c.conditions as { rm: boolean };
+      const lines = q('.pr-line');
+      const slot = (B - A) / lines.length;
+      gsap.set([...lines, ...q('.pr-amen')], { autoAlpha: 0 });
+      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+      tl.from(q('.pr-title'), { autoAlpha: 0, y: 12, duration: 0.03 }, 0.01);
+      lines.forEach((l, i) => {
+        const at = A + i * slot;
+        if (rm) tl.to(l, { autoAlpha: 1, duration: 0.01 }, at).to(l, { autoAlpha: 0, duration: 0.01 }, at + slot * 0.85);
+        else
+          tl.fromTo(l, { autoAlpha: 0, y: 26, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: slot * 0.3, ease: 'power2.out' }, at)
+            .to(l, { autoAlpha: 0, y: -22, filter: 'blur(5px)', duration: slot * 0.22, ease: 'power1.in' }, at + slot * 0.76);
+      });
+      tl.fromTo(q('.pr-amen'), { autoAlpha: 0, y: 20, scale: rm ? 1 : 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.06, ease: 'power2.out' }, AMEN)
+        .to(q('.pr-hold'), { autoAlpha: 0, duration: 0.04 }, AMEN)
+        .to({}, { duration: 0.01 }, 1);
+      const off = onProgress('prayer', (p) => {
+        tl.progress(p);
+        setFlame(p);
+        amen(p);
+        fx.scene('prayer', p);
+      });
+      return () => {
+        off();
+        tl.kill();
+      };
     });
 
     // An optional hold only brightens the flame.
@@ -123,5 +100,8 @@ export const prayer: SceneModule = {
     hold.addEventListener('contextmenu', (e) => e.preventDefault());
   },
 
-  beats: () => [{ scroll: 0.3, dur: 4 }, { play: () => voice, maxWait: 400 }, { scroll: 0.85, dur: 8 }, { wait: 4 }, { scroll: 1, dur: 2 }],
+  beats: ({ story }) => {
+    const n = story.prayer.intro.length + story.prayer.lines.length;
+    return [...Array.from({ length: n }, (_, i) => ({ scroll: A + (i + 0.55) * ((B - A) / n), dur: 4 })), { scroll: 0.9, dur: 3 }, { wait: 4 }, { scroll: 1, dur: 2 }];
+  },
 };

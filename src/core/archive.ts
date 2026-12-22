@@ -1,20 +1,21 @@
 /**
- * "See everything": the plain, accessible view of every item, grouped in walking order.
+ * "Explore the Gift": the plain, accessible view of every chapter, in walking order.
  * Native media controls only. Works with no WebGL, no audio engine, no animation.
  */
-import type { Story } from '../content/types';
+import type { Story, FilmChapter } from '../content/types';
 import type { MediaEntry } from './contracts';
 import { h } from './dom';
 import { entry, picture } from './assets';
 import { getLenis } from './scroll';
+import { setSource } from '../media/stream';
 
 let root: HTMLElement | null = null;
 
 function nativeMedia(e: MediaEntry | undefined, title: string): HTMLElement | null {
-  if (!e) return h('p', { class: 'ar-soon caps-s' }, 'Arrives soon');
+  if (!e) return null;
   if (e.kind === 'video' && e.video) {
-    const v = h('video', { controls: true, preload: 'none', playsinline: true, poster: e.video.poster, class: 'ar-video' });
-    v.append(h('source', { src: e.video.p720, type: 'video/mp4' }));
+    const v = h('video', { controls: true, preload: 'none', playsinline: true, poster: e.video.poster, class: 'ar-video' }) as HTMLVideoElement;
+    setSource(v, e.video.hls ?? e.video.p720 ?? '');
     if (e.captions) v.append(h('track', { kind: 'captions', src: e.captions, srclang: 'en', label: 'English' }));
     return v;
   }
@@ -43,12 +44,13 @@ function nativeMedia(e: MediaEntry | undefined, title: string): HTMLElement | nu
   return null;
 }
 
-function item(title: string, people: string | null, slot: string | undefined, extra?: HTMLElement | null) {
+/** `showTitle: false` when the group heading already names it (the films). */
+function item(title: string, people: string | null, slot: string | undefined, extra?: HTMLElement | null, showTitle = true) {
   const e = entry(slot);
   return h(
     'li',
     { class: 'ar-item', 'data-status': e?.status ?? 'placeholder' },
-    h('h3', { class: 'ar-title' }, title),
+    showTitle ? h('h3', { class: 'ar-title' }, title) : null,
     people ? h('p', { class: 'caps-s' }, people) : null,
     e?.kind === 'image' ? picture(slot, { alt: title, sizes: '(min-width: 800px) 40vw, 90vw' }) : nativeMedia(e, title),
     extra ?? null,
@@ -59,7 +61,10 @@ function group(title: string, items: HTMLElement[], lead?: string) {
   return h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, title), lead ? h('p', { class: 'body-l' }, lead) : null, h('ul', { class: 'ar-list', role: 'list' }, items));
 }
 
+const text = (lines: string[], cls = 'body-l') => h('div', { class: 'ar-text' }, lines.map((t) => h('p', { class: cls }, t)));
+
 function render(s: Story) {
+  const film = (c: FilmChapter) => group(c.title, [item(c.title, c.eyebrow ?? null, c.video, h('div', null, text(c.intro.map((l) => l.text)), text(c.after)), false)]);
   return h(
     'main',
     // Its own scroller (fixed, native overflow). data-lenis-prevent lets wheel and touch
@@ -69,45 +74,28 @@ function render(s: Story) {
       'header',
       { class: 'ar-head' },
       h('p', { class: 'caps' }, 'For DAD, from Heritage of Faith, Lekki'),
-      h('h1', { id: 'archive-h', class: 'display-l' }, 'Everything, in one place'),
-      h('button', { type: 'button', class: 'btn btn--primary ar-back' }, 'Back to the walk'),
+      h('h1', { id: 'archive-h', class: 'display-l' }, 'Made Especially for You'),
+      h('button', { type: 'button', class: 'btn btn--primary ar-back' }, 'Continue the Journey'),
     ),
-    group('The walkway', s.walkway.stations.map((st, i) => item(st.caption, null, st.slot, h('p', { class: 'sr-only' }, `Photograph ${i + 1}. ${st.alt}`))), s.walkway.lead),
+    h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.thisway.title), text(s.thisway.lines)),
     group(
-      s.sayings.title,
-      [
-        ...s.sayings.items.map((it) => item(`“${it.phrase}”`, it.person.name, it.slot)),
-        item('And then, you', 'DAD', s.sayings.dad),
-      ],
-      s.sayings.lead,
+      s.walkway.title,
+      s.walkway.stations.map((st) => item(st.caption, null, st.slot, h('p', { class: 'sr-only' }, st.alt))),
+      s.walkway.intro.join(' '),
     ),
-    group(s.lamps.title, s.lamps.items.map((it) => item(it.title, it.people.map((p) => p.name).join(', '), it.slot)), s.lamps.lead),
-    group(
-      s.witnesses.title,
-      [...s.witnesses.items.map((w) => item(w.people.map((p) => p.name).join(', '), w.note ?? null, w.slot)), item(s.witnesses.kids.title, null, s.witnesses.kids.slot)],
-      s.witnesses.lead,
-    ),
-    group('The film', [item('The film (short)', null, s.film.cut3), item('The full film', null, s.film.full)]),
-    group(s.father.title, [item(`${s.father.by.role ?? ''} by ${s.father.by.name}`, null, s.father.voice, s.father.lines.length ? h('div', { class: 'body-l' }, s.father.lines.map((l) => h('p', null, l.text))) : null)]),
-    group('The song', [item(s.song.title, s.song.by, s.song.audio)]),
-    group(
-      'The letters',
-      s.table.letters.map((l, i) =>
-        h('li', { class: 'ar-item ar-letter', 'data-status': l.status }, h('h3', { class: 'ar-title' }, `Letter ${i + 1}, from ${l.writer.name}`), h('blockquote', { class: 'body-l' }, h('p', null, l.text))),
-      ),
-      s.table.lettersLead,
-    ),
-    group('The table', s.table.gifts.map((g) => item(g.label, null, g.slot))),
-    group('The shout-out', [item('Happy birthday, DAD', 'Your children in Lekki', s.turn.video)]),
-    group(s.prayer.title, [item(s.prayer.title, 'DAD', s.prayer.voice, entry(s.prayer.voice) ? null : h('p', { class: 'body-l' }, s.prayer.fallback)), item('Closing', 'Pastor Dan Kalu', s.prayer.closing)]),
+    film(s.film),
+    film(s.amen),
+    film(s.kids),
+    h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.turn.title), text([...s.turn.before, ...s.turn.after]), h('blockquote', { class: 'body-l' }, h('p', null, `“${s.turn.verse.text}”`), h('cite', null, s.turn.verse.ref))),
+    h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.prayer.title), text(s.prayer.intro), text([...s.prayer.lines, s.prayer.amen])),
     h(
       'section',
       { class: 'ar-group' },
-      h('h2', { class: 'display-m' }, 'With love from'),
-      h('dl', { class: 'credits' }, s.heritage.credits.flatMap((c) => [h('dt', { class: 'caps' }, c.role), h('dd', { class: 'body-l' }, c.names.join(' · '))])),
-      h('p', { class: 'body-l' }, `${s.heritage.line} ${s.heritage.from}`),
-      h('p', { class: 'body-l' }, s.heritage.mum.line),
+      h('h2', { class: 'display-m' }, s.heritage.title),
+      text([s.heritage.line, ...s.heritage.message, ...s.heritage.signoff]),
+      h('figure', { class: 'ar-mum' }, picture(s.heritage.mum.slot, { alt: s.heritage.mum.alt, sizes: '(min-width: 800px) 30vw, 70vw' }), h('figcaption', null, text([s.heritage.mum.lead, ...s.heritage.mum.lines]))),
     ),
+    h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.heritage.creditsTitle), text(s.heritage.credits)),
   );
 }
 

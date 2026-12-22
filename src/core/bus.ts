@@ -4,13 +4,12 @@
  * Agreed contract: docs/04-engineering-plan.md. Add events here, never ad hoc.
  */
 
+/** 'witnesses' is After the Amen (the id keeps old #witnesses links working). */
 export type SceneId =
-  | 'gate' | 'thisway' | 'walkway' | 'sayings' | 'lamps' | 'witnesses' | 'film'
-  | 'father' | 'song' | 'table' | 'turn' | 'prayer' | 'heritage';
+  | 'gate' | 'thisway' | 'walkway' | 'film' | 'witnesses' | 'kids' | 'turn' | 'prayer' | 'heritage';
 
 export const SCENE_ORDER: readonly SceneId[] = [
-  'gate', 'thisway', 'walkway', 'sayings', 'lamps', 'witnesses', 'film',
-  'father', 'song', 'table', 'turn', 'prayer', 'heritage',
+  'gate', 'thisway', 'walkway', 'film', 'witnesses', 'kids', 'turn', 'prayer', 'heritage',
 ];
 
 /** 0 = no WebGL (CSS fallback) … 3 = full effects. */

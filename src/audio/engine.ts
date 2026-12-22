@@ -15,25 +15,25 @@
 import type { AudioEngine, CreateAudio, SfxName } from '../core/contracts';
 import type { Bus, MediaKind, SceneId } from '../core/bus';
 import { media, sfxSprite } from '../media/manifest.generated';
+import { resolve } from '../media/final';
 import { borrow } from '../media/pool';
 import { setEngine } from '../media/registry';
 
 type BedSpec = { music?: string; ambience?: string; organ?: boolean; xfade?: number };
 
+/** The committee's birthday song carries the whole walk (one bed, looping, never restarted
+ *  between scenes); films duck it under their voices. The gate is silent until Walk In. */
+const SOUNDTRACK = 'final.soundtrack';
 const BEDS: Partial<Record<SceneId, BedSpec>> = {
   gate: {},
-  thisway: { ambience: 'thisway.ambience', xfade: 3 },
-  walkway: { music: 'walkway.music', xfade: 4 },
-  sayings: { ambience: 'sayings.roomtone', xfade: 1.2 },
-  lamps: { music: 'lamps.music', xfade: 2.5 },
-  witnesses: { music: 'witnesses.music', xfade: 2.5 },
-  film: { xfade: 1.5 },
-  father: { ambience: 'father.drone', xfade: 2.5 },
-  song: { xfade: 1.5 },
-  table: { ambience: 'table.murmur', xfade: 2.5 },
-  turn: { music: 'turn.music', xfade: 2.5 },
-  prayer: { organ: true, xfade: 3 },
-  heritage: { ambience: 'heritage.birds', xfade: 3 },
+  thisway: { music: SOUNDTRACK, xfade: 3 },
+  walkway: { music: SOUNDTRACK },
+  film: { music: SOUNDTRACK },
+  witnesses: { music: SOUNDTRACK },
+  kids: { music: SOUNDTRACK },
+  turn: { music: SOUNDTRACK },
+  prayer: { music: SOUNDTRACK },
+  heritage: { music: SOUNDTRACK },
 };
 
 const BUS_GAIN = { music: 1, ambience: 0.5, sfx: 0.4, voice: 1 } as const; // 0, −6, −8, 0 dB
@@ -272,9 +272,6 @@ class Engine implements AudioEngine {
     if (!this.enabled) return;
     const spec = BEDS[id];
     if (spec?.ambience) void this.buffer(pick(media(spec.ambience)?.audio));
-    if (id === 'thisway') void this.buffer(pick(media('motif.a')?.audio));
-    if (id === 'turn') void this.buffer(pick(media('motif.b')?.audio));
-    if (id === 'heritage') void this.buffer(pick(media('motif.resolve')?.audio));
   }
 
   /* ───────────── beds ───────────── */
@@ -356,7 +353,7 @@ class Engine implements AudioEngine {
       this.musicActive = -1;
       return;
     }
-    const url = pick(media(slot)?.audio);
+    const url = pick(resolve(slot)?.audio);
     if (!url) {
       this.musicActive = -1;
       return;
@@ -370,6 +367,7 @@ class Engine implements AudioEngine {
       next.el.currentTime = 0;
     }
     next.gain.gain.value = 0;
+    next.el.loop = slot === SOUNDTRACK;
     next.el.onended = () => {
       // stock pieces don't loop: fade out, ambience carries the scene
       if (next.slot === slot) next.slot = null;
@@ -435,26 +433,8 @@ class Engine implements AudioEngine {
     });
   }
 
-  motif(take: 'a' | 'b' | 'resolve'): void {
-    if (!this.enabled || this.hidden) return;
-    const url = pick(media(`motif.${take}`)?.audio);
-    void this.buffer(url).then((buf) => {
-      if (!buf || !this.enabled) return;
-      const c = this.ctx;
-      // The motif never sits on top of a music bed: dip whichever bed is playing.
-      const m = this.musicEls[this.musicActive];
-      if (m?.slot) {
-        this.ramp(m.gain.gain, db(-14), 0.5);
-        window.setTimeout(() => {
-          if (m.slot) this.ramp(m.gain.gain, 1, 1.2);
-        }, (buf.duration - 3) * 1000);
-      }
-      const src = c.createBufferSource();
-      src.buffer = buf;
-      src.connect(this.motifGain);
-      src.start(c.currentTime + 0.05);
-    });
-  }
+  /** The birthday song is the music now: a piano phrase in another key would fight it. */
+  motif(_take: 'a' | 'b' | 'resolve'): void {}
 
   /* ───────────── media routing + ducking ───────────── */
 

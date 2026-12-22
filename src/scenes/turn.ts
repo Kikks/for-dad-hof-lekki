@@ -1,7 +1,7 @@
 /**
- * 10 — The Turn. "DAD, look behind you." The drawn doors part on scroll (p .12–.25, light floods
- * through the gap), then E2's GL whip-pan commits the 180° turn into the members (p .30,
- * reverses below .25). The DOM holds the front plate + doors before and the shout-out after.
+ * 06 — Look Behind You. Three screens ("DAD, before you go any further…" … "Look behind you."),
+ * then the drawn doors part on scroll (light floods through the gap) and E2's GL whip-pan commits
+ * the 180° turn into the congregation. "We're walking." Only then the scripture. The DOM holds the front plate + doors before and the shout-out after.
  * Tier 0: the same doors (CSS 3D), then a crossfade with a 6% slide. Reduced motion: the leaves
  * fade instead of swinging.
  */
@@ -9,8 +9,7 @@ import { gsap } from 'gsap';
 import { fx } from '../core/fx';
 import { bus } from '../core/bus';
 import { h } from '../core/dom';
-import { playable, picture, entry } from '../core/assets';
-import type { PlayerHandle } from '../core/contracts';
+import { picture, entry } from '../core/assets';
 import { section, verse, onProgress, crossing, reduced, type SceneModule } from './kit';
 import '../gl/doors.css';
 
@@ -62,7 +61,11 @@ async function openDoorsPlate(url: string): Promise<string> {
   return c.toDataURL('image/jpeg', 0.9);
 }
 
-let shout: PlayerHandle | null = null;
+/** Scene progress: the screens before, the doors, the turn, the lines after, the scripture. */
+const BEFORE = [0.02, 0.08, 0.14];
+const DOOR_A = 0.2, DOOR_B = 0.32, TURN = 0.36, UNTURN = 0.31;
+const AFTER = [0.48, 0.6, 0.7];
+const VERSE = 0.84;
 
 const bestUrl = (slot: string): string | undefined => {
   const e = entry(slot);
@@ -72,14 +75,13 @@ const bestUrl = (slot: string): string | undefined => {
 
 export const turn: SceneModule = {
   id: 'turn',
-  title: 'Look behind you',
+  title: 'Look Behind You',
   layout: 'sticky',
   available: () => true,
 
   build({ story }) {
     const s = story.turn;
-    const el = section('turn', 'Look behind you', 'sticky', [2.5, 2.5]);
-    const host = h('div', { class: 'tn-player' });
+    const el = section('turn', s.title, 'sticky', [4, 4]);
     const frontUrl = bestUrl(s.front);
     const leaf = (side: 'l' | 'r') =>
       h('div', { class: `tn-leaf tn-leaf--${side}`, style: frontUrl ? `background-image:url("${frontUrl}")` : null });
@@ -88,8 +90,6 @@ export const turn: SceneModule = {
       { class: 'tn-doorframe', 'aria-hidden': 'true' },
       h('div', { class: 'tn-doorway' }, h('div', { class: 'tn-opening' }), leaf('l'), leaf('r'), h('div', { class: 'tn-spill' })),
     );
-    const v = playable(s.video);
-    if (v) shout = fx.player(host, v, { id: 'turn:shout', kind: 'video', label: 'Hear them', variant: 'bleed' });
     el.append(
       h(
         'div',
@@ -107,13 +107,17 @@ export const turn: SceneModule = {
             'div',
             { class: 'tn-plate tn-back' },
             picture(s.back, { alt: 'Behind you: your children in Lekki, walking.', sizes: '100vw', cls: 'cover', plate: '' }),
-            host,
           ),
         ),
         h('div', { class: 'tn-dawn', 'aria-hidden': 'true' }),
-        h('h2', { id: 'turn-h', class: 'sr-only' }, 'Look behind you'),
-        h('div', { class: 'tn-cue' }, h('p', { class: 'tn-cue__listen caps' }, s.listen), h('p', { class: 'tn-cue__look display-l' }, s.look)),
-        h('div', { class: 'tn-after' }, verse(s.verse, 'tn-verse'), h('p', { class: 'tn-walking display-m' }, s.walking)),
+        h('h2', { id: 'turn-h', class: 'sr-only' }, s.title),
+        h('div', { class: 'tn-cue' }, s.before.map((t, i, a) => h('p', { class: `tn-cue__line ${i === a.length - 1 ? 'tn-cue__look display-l' : 'display-m'}` }, t))),
+        h(
+          'div',
+          { class: 'tn-after' },
+          s.after.map((t, i, a) => h('p', { class: `tn-after__line ${i === a.length - 1 ? 'tn-walking display-l' : 'display-s'}` }, t)),
+          verse(s.verse, 'tn-verse'),
+        ),
         h('div', { class: 'tn-anchor', 'data-line': 'turn:0' }),
       ),
     );
@@ -167,35 +171,30 @@ export const turn: SceneModule = {
             gsap.set(q('.tn-front'), { autoAlpha: mid ? 0 : 1 });
             gsap.set(q('.tn-back'), { autoAlpha: mid ? 1 : 0 });
           },
-          onComplete: () => on && afterTurn(),
         });
       } else {
         tw = gsap
-          .timeline({ onComplete: () => on && afterTurn() })
+          .timeline()
           .to(q('.tn-front'), { autoAlpha: on ? 0 : 1, xPercent: on ? -6 : 0, duration: 0.6, ease: 'power2.inOut' }, 0)
           .fromTo(q('.tn-back'), { xPercent: on ? 6 : 0 }, { autoAlpha: on ? 1 : 0, xPercent: on ? 0 : 6, duration: 0.6, ease: 'power2.inOut' }, 0);
       }
       gsap.to(q('.tn-dawn'), { autoAlpha: on ? 1 : 0, duration: 1.6, ease: 'power2.out' });
       gsap.to(q('.tn-cue'), { autoAlpha: on ? 0 : 1, duration: 0.4 });
-      if (!on) shout?.pause();
-    };
-    const afterTurn = () => {
-      fx.motif('b');
-      if (shout && fx.sound && !fx.jumping && !fx.mode.autoplay) shout.play().catch(() => {});
     };
 
     gsap.set(q('.tn-back, .tn-dawn'), { autoAlpha: 0 });
-    gsap.set(q('.tn-cue__listen, .tn-cue__look'), { autoAlpha: 0 });
-    const text = gsap
-      .timeline({ paused: true, defaults: { ease: 'none' } })
-      .fromTo(q('.tn-cue__listen'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.04 }, 0.02)
-      .fromTo(q('.tn-cue__look'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.06 }, 0.05)
-      .fromTo(q('.tn-verse'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.08 }, 0.6)
-      .fromTo(q('.tn-walking'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.08 }, 0.8)
-      .to({}, { duration: 0.12 }, 0.88);
+    // Before the turn each screen has the frame alone; after it the lines gather, then the scripture.
+    const cue = q('.tn-cue__line');
+    gsap.set([...cue, ...q('.tn-after__line'), ...q('.tn-verse')], { autoAlpha: 0 });
+    const text = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
+    cue.forEach((l, i) => {
+      text.fromTo(l, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.03 }, BEFORE[i]);
+      if (i < cue.length - 1) text.to(l, { autoAlpha: 0, y: -16, duration: 0.02 }, BEFORE[i + 1] - 0.015);
+    });
+    q('.tn-after__line').forEach((l, i) => text.fromTo(l, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.05 }, AFTER[i]));
+    text.fromTo(q('.tn-verse'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.06 }, VERSE).to({}, { duration: 0.1 }, 0.9);
 
-    // The doors part, p .12 → .25 (fully open before the turn commits at .30 / reverses at .25).
-    const DOOR_A = 0.12, DOOR_B = 0.25;
+    // The doors part between DOOR_A and DOOR_B (fully open before the turn commits at TURN).
     const doors = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
     if (reduced()) {
       doors.to(q('.tn-leaf'), { autoAlpha: 0, duration: 1 }, 0).to(q('.tn-spill'), { opacity: 1, duration: 1 }, 0);
@@ -211,9 +210,9 @@ export const turn: SceneModule = {
     onProgress('turn', (p) => {
       doors.progress(Math.min(1, Math.max(0, (p - DOOR_A) / (DOOR_B - DOOR_A))));
       creak(p);
-      if (!turned && p >= 0.3) doTurn(true);
-      else if (turned && p < 0.25) doTurn(false);
-      text.progress(turned ? p : Math.min(p, 0.3));
+      if (!turned && p >= TURN) doTurn(true);
+      else if (turned && p < UNTURN) doTurn(false);
+      text.progress(turned ? p : Math.min(p, TURN));
       crowd(p);
       fx.scene('turn', p);
     });
@@ -226,14 +225,15 @@ export const turn: SceneModule = {
   },
 
   beats: () => [
-    { scroll: 0.14, dur: 4 },
-    { wait: 3 },
-    { scroll: 0.32, dur: 4 },
-    { wait: 2.4 },
-    { play: () => shout, maxWait: 90 },
-    { scroll: 0.7, dur: 4 },
+    { scroll: 0.07, dur: 3 },
     { wait: 1.5 },
-    { scroll: 0.92, dur: 5 },
+    { scroll: 0.13, dur: 3 },
+    { wait: 1.5 },
+    { scroll: 0.38, dur: 5 },
+    { wait: 2.4 },
+    { scroll: 0.74, dur: 6 },
+    { wait: 1.5 },
+    { scroll: 0.92, dur: 4 },
     { wait: 3 },
     { scroll: 1, dur: 2 },
   ],

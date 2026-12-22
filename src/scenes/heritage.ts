@@ -1,22 +1,25 @@
-/** 12 — Heritage. The flame opens into the logo's circle, rising as the sun; the gold line rewrites "Heritage"; LEKKI settles beneath. */
+/**
+ * 08 — Happy Birthday, DAD. The flame opens into the logo's circle, rising as the sun; the gold line
+ * rewrites "Heritage"; then the birthday message line by line, the sign-off, and a word to MUM.
+ */
 import { gsap } from 'gsap';
 import { fx } from '../core/fx';
 import { bus } from '../core/bus';
 import { h } from '../core/dom';
 import { picture, loop } from '../core/assets';
 import { logoSVG } from '../content/logo';
-import { reduced, section, onProgress, crossing, MQ, type SceneModule } from './kit';
+import { reduced, section, onProgress, MQ, type SceneModule } from './kit';
 
 export const heritage: SceneModule = {
   id: 'heritage',
-  title: 'Heritage',
+  title: 'Happy Birthday, DAD',
   layout: 'sticky',
   available: () => true,
 
   build({ story }) {
     const s = story.heritage;
     const wrap = h('div', { class: 'heritage-wrap' });
-    const el = section('heritage', 'Heritage', 'sticky', [1.5, 1.5]);
+    const el = section('heritage', s.title, 'sticky', [2.5, 2.5]);
     const logo = logoSVG({ label: 'Heritage of Faith, Lekki' });
     logo.classList.add('he-logo');
     logo.dataset.goldline = 'rewrite';
@@ -26,40 +29,50 @@ export const heritage: SceneModule = {
         { class: 'stage' },
         h('div', { class: 'bg' }, loop(s.sunrise, 'heritage', 'loop he-sun'), h('div', { class: 'he-shade' })),
         h('div', { class: 'he-logo-wrap', 'data-line': 'heritage:0' }, logo),
-        h('div', { class: 'he-copy' }, h('h2', { id: 'heritage-h', class: 'he-line display-xl' }, s.line), h('p', { class: 'he-from display-s' }, s.from)),
         h(
-          'figure',
-          { class: 'he-mum' },
-          h('div', { class: 'he-mum__pic' }, picture(s.mum.slot, { alt: `DAD and MUM, ${s.mum.name}.`, sizes: '(min-width: 1024px) 18vw, 40vw' })),
-          h('figcaption', null, h('p', { class: 'display-s' }, s.mum.line), h('p', { class: 'caps-s' }, s.mum.name)),
+          'div',
+          { class: 'he-copy' },
+          h('h2', { id: 'heritage-h', class: 'he-line display-xl' }, s.line),
+          h('div', { class: 'he-message' }, s.message.map((t, i, a) => h('p', { class: i === a.length - 1 ? 'he-love display-s' : 'body-l' }, t))),
+          h('p', { class: 'he-sign' }, h('span', { class: 'body-l' }, s.signoff[0]), h('span', { class: 'display-s' }, s.signoff[1])),
         ),
       ),
+    );
+    const mum = h(
+      'figure',
+      { class: 'he-mum wrap' },
+      h('div', { class: 'he-mum__pic' }, picture(s.mum.slot, { alt: s.mum.alt, sizes: '(min-width: 1024px) 30vw, 70vw' })),
+      h('figcaption', null, h('p', { class: 'he-mum__lead display-m' }, s.mum.lead), s.mum.lines.map((t) => h('p', { class: 'body-l' }, t))),
     );
     const credits = h(
       'footer',
       { class: 'he-credits wrap', 'aria-labelledby': 'credits-h' },
-      h('h2', { id: 'credits-h', class: 'eyebrow' }, 'With love from'),
-      h(
-        'dl',
-        { class: 'credits' },
-        s.credits.flatMap((c) => [h('dt', { class: 'caps' }, c.role), h('dd', { class: 'body-l' }, c.names.join(' · '))]),
-      ),
+      h('h2', { id: 'credits-h', class: 'eyebrow' }, s.creditsTitle),
+      h('ul', { class: 'he-names', role: 'list' }, s.credits.map((n) => h('li', { class: 'display-s' }, n))),
       h(
         'div',
         { class: 'he-actions' },
-        h('a', { class: 'btn btn--primary', href: '#archive', 'data-action': 'archive' }, 'See everything'),
-        h('button', { type: 'button', class: 'btn btn--ghost', 'data-action': 'again' }, 'Walk again'),
+        h('a', { class: 'btn btn--primary', href: '#archive', 'data-action': 'archive' }, 'Explore the Gift'),
+        h('button', { type: 'button', class: 'btn btn--ghost', 'data-action': 'again' }, 'Take the Journey Again'),
       ),
       h('p', { class: 'caps-s he-fine' }, 'Heritage of Faith · Lekki'),
     );
-    wrap.append(el, credits);
+    wrap.append(el, mum, credits);
     return wrap;
   },
-
   mount({ mm }, wrap) {
     const el = wrap.querySelector<HTMLElement>('#heritage')!;
     const q = gsap.utils.selector(el);
-    const resolve = crossing(0.45, () => fx.motif('resolve'));
+    // MUM's portrait and words rise into the light as they come into view.
+    const mum = wrap.querySelector<HTMLElement>('.he-mum')!;
+    gsap.from(mum.children, {
+      autoAlpha: 0,
+      y: 40,
+      duration: 1.1,
+      stagger: 0.2,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: mum, start: 'top 72%', toggleActions: 'play none none reverse' },
+    });
 
     bus.on('scene:enter', ({ id }) => {
       if (id !== 'heritage') return;
@@ -81,22 +94,21 @@ export const heritage: SceneModule = {
           .fromTo(q(`${sel} path`), { strokeDashoffset: 1, fillOpacity: 0 }, { strokeDashoffset: 0, duration: dur, stagger: dur / 12 }, at)
           .to(q(`${sel} path`), { fillOpacity: 1, duration: dur * 0.6 }, at + dur * 0.7);
       if (rm) {
-        tl.from(q('.he-logo'), { autoAlpha: 0, duration: 0.2 }, 0).from(q('.he-copy, .he-mum'), { autoAlpha: 0, duration: 0.15, stagger: 0.15 }, 0.35);
+        tl.from(q('.he-logo'), { autoAlpha: 0, duration: 0.2 }, 0).from(q('.he-line, .he-message > p, .he-sign'), { autoAlpha: 0, duration: 0.05, stagger: 0.05 }, 0.35);
       } else {
         tl.from(q('.he-logo-wrap'), { scale: 0.9, yPercent: 12, duration: 0.5 }, 0);
         strokeIn('[data-part="ring"]', 0, 0.16);
         strokeIn('[data-part="script"]', 0.06, 0.3);
         strokeIn('[data-part="offaith"]', 0.34, 0.1);
         strokeIn('[data-part="lekki"]', 0.42, 0.1);
-        tl.from(q('.he-line'), { autoAlpha: 0, y: 30, duration: 0.1 }, 0.52)
-          .from(q('.he-from'), { autoAlpha: 0, y: 20, duration: 0.1 }, 0.6)
-          .from(q('.he-mum'), { autoAlpha: 0, y: 24, duration: 0.12 }, 0.75)
-          .to({}, { duration: 0.1 }, 0.9);
+        tl.from(q('.he-line'), { autoAlpha: 0, y: 30, duration: 0.08 }, 0.52)
+          .from(q('.he-message > p'), { autoAlpha: 0, y: 18, duration: 0.05, stagger: 0.05 }, 0.6)
+          .from(q('.he-sign'), { autoAlpha: 0, y: 14, duration: 0.06 }, 0.88)
+          .to({}, { duration: 0.04 }, 0.96);
       }
       const off = onProgress('heritage', (p) => {
         tl.progress(p);
         fx.goldline?.rewrite(Math.min(1, p / 0.5));
-        resolve(p);
         fx.scene('heritage', p);
       });
       return () => {
@@ -106,5 +118,5 @@ export const heritage: SceneModule = {
     });
   },
 
-  beats: () => [{ scroll: 0.5, dur: 7 }, { wait: 3 }, { scroll: 1, dur: 5 }, { wait: 4 }, { el: '.he-credits', dur: 6 }, { wait: 6 }],
+  beats: () => [{ scroll: 0.5, dur: 7 }, { wait: 2 }, { scroll: 1, dur: 10 }, { wait: 4 }, { el: '.he-mum', dur: 4, at: 'center' }, { wait: 8 }, { el: '.he-credits', dur: 5 }, { wait: 6 }],
 };
