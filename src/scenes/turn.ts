@@ -52,7 +52,8 @@ export const turn: SceneModule = {
       { class: 'tn-doorframe', 'aria-hidden': 'true' },
       h('div', { class: 'tn-doorway' }, h('div', { class: 'tn-opening' }), leaf('l'), leaf('r'), h('div', { class: 'tn-spill' })),
     );
-    // Two copies end to end make the loop; the second is only for the eye.
+    // Two copies end to end make the loop; the second is only for the eye. On a phone the sizes ask
+    // for two pixels per point, not three: the wall is always moving, and 39 sharper photos cost it memory.
     const grid = (copy = false) =>
       h(
         'div',
@@ -60,7 +61,7 @@ export const turn: SceneModule = {
         s.wall.map((m) => {
           const im = entry(m.slot)?.image;
           const shape = m.big ? 'is-big' : im && im.w > im.h ? 'is-wide' : 'is-tall';
-          return h('div', { class: `tn-tile ${shape}` }, picture(m.slot, { alt: copy ? '' : m.alt, sizes: m.big ? '(min-aspect-ratio: 1/1) 82svh, 55svh' : '(min-aspect-ratio: 1/1) 41svh, 28svh', cls: 'cover', plate: '' }));
+          return h('div', { class: `tn-tile ${shape}` }, picture(m.slot, { alt: copy ? '' : m.alt, sizes: m.big ? '(min-aspect-ratio: 1/1) 82svh, 35svh' : '(min-aspect-ratio: 1/1) 41svh, 18svh', cls: 'cover', plate: '' }));
         }),
       );
     el.append(
@@ -137,7 +138,10 @@ export const turn: SceneModule = {
       strip.style.transform = `translate3d(${(-x * travel).toFixed(1)}px,0,0)`;
       if (!rm) tilt.style.transform = `perspective(1400px) rotateY(${(-8 + 16 * range(p, PAN_A, PAN_B)).toFixed(2)}deg) scale(1.1)`;
     };
-    /* The wall runs by itself for as long as any of it can be seen. */
+    /* The wall runs by itself for as long as any of it can be seen, and is not drawn at all otherwise:
+       it is several screens wide, and a phone needs that memory for chapter 06 just above. */
+    const wall = el.querySelector<HTMLElement>('.tn-wall')!;
+    wall.style.visibility = 'hidden';
     let along = 0, lastY = scrollY, running = false;
     const move = (_t: number, dt: number) => {
       const dy = scrollY - lastY;
@@ -149,6 +153,7 @@ export const turn: SceneModule = {
       if (on === running) return;
       running = on;
       lastY = scrollY;
+      wall.style.visibility = on ? '' : 'hidden';
       if (on) gsap.ticker.add(move);
       else gsap.ticker.remove(move);
     };

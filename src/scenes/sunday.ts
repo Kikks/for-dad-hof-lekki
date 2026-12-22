@@ -60,9 +60,36 @@ const middle = (track: HTMLElement) => {
   return best;
 };
 
+/**
+ * Only the photos around the middle of a scroller exist; the rest are empty frames of the right size.
+ * All 55 at once, each on its own 3D layer, is more memory than a phone gives a page: Safari kills it.
+ */
+const keepAround = (items: HTMLElement[], make: (i: number) => HTMLElement) => {
+  const live = new Map<number, HTMLElement>();
+  /** Keep the photos up to `reach` either side of item `at`; no `at` drops them all. */
+  return (at: number | null, reach = 0) => {
+    for (const [i, pic] of live) {
+      if (at !== null && Math.abs(i - at) <= reach) continue;
+      pic.remove();
+      items[i].classList.remove('is-live');
+      live.delete(i);
+    }
+    if (at === null) return;
+    for (let i = Math.max(0, at - reach); i <= Math.min(items.length - 1, at + reach); i++) {
+      if (live.has(i)) continue;
+      const pic = make(i);
+      items[i].append(pic);
+      items[i].classList.add('is-live');
+      live.set(i, pic);
+    }
+  };
+};
+
 /** The full view: a dialog with its own sideways scroller, so a swipe moves between photos. */
 function viewer(onClose: (i: number) => void) {
-  const track = h('div', { class: 'sv-track', tabindex: '0' }, PHOTOS.map((slot, i) => h('figure', { class: 'sv-item' }, picture(slot, { alt: alt(i), sizes: '100vw' }))));
+  const items = PHOTOS.map(() => h('figure', { class: 'sv-item' }));
+  const keep = keepAround(items, (i) => picture(PHOTOS[i], { alt: alt(i), sizes: '100vw', eager: true }));
+  const track = h('div', { class: 'sv-track', tabindex: '0' }, items);
   const count = h('p', { class: 'sv-count caps-s', 'aria-live': 'polite' });
   const btn = (cls: string, label: string, html: string) => h('button', { type: 'button', class: `icon-btn ${cls}`, 'aria-label': label, html });
   const prev = btn('sv-prev', 'Previous photo', icon.prev), next = btn('sv-next', 'Next photo', icon.next), close = btn('sv-close', 'Close', icon.close);
@@ -70,9 +97,10 @@ function viewer(onClose: (i: number) => void) {
   let at = 0;
   const paint = () => {
     at = middle(track);
+    keep(at, 1);
     count.textContent = `${at + 1} / ${PHOTOS.length}`;
   };
-  track.addEventListener('scroll', paint, { passive: true });
+  track.addEventListener('scroll', () => dlg.open && paint(), { passive: true });
   track.addEventListener('pointerdown', () => halt(track));
   prev.addEventListener('click', () => step(track, -1));
   next.addEventListener('click', () => step(track, 1));
@@ -86,6 +114,7 @@ function viewer(onClose: (i: number) => void) {
   track.addEventListener('click', (e) => (e.target as Element).tagName !== 'IMG' && dlg.close());
   dlg.addEventListener('close', () => {
     startScroll();
+    keep(null);
     onClose(at);
   });
   document.body.append(dlg);
@@ -109,13 +138,9 @@ export const sunday: SceneModule = {
     const s = story.sunday;
     const el = section('sunday', s.title, 'sticky', [7, 7]);
     const cards = PHOTOS.map((slot, i) =>
-      h(
-        'button',
-        { type: 'button', class: 'sd-card', 'data-i': i, style: `--ar:${ratio(slot).toFixed(4)}`, 'aria-label': `${alt(i)}. Open it in full.` },
-        picture(slot, { alt: '', sizes: '(min-width: 1024px) 440px, 82vw' }),
-      ),
+      h('button', { type: 'button', class: 'sd-card', 'data-i': i, style: `--ar:${ratio(slot).toFixed(4)}`, 'aria-label': `${alt(i)}. Open it in full.` }),
     );
-    const tiles = PHOTOS.map((slot) => h('div', { class: 'sd-tile' }, picture(slot, { alt: '', sizes: '180px', cls: 'cover' })));
+    const tiles = PHOTOS.map((slot) => h('div', { class: 'sd-tile' }, picture(slot, { alt: '', sizes: '(min-aspect-ratio: 1/1) 9vw, 20vw', cls: 'cover' })));
     el.append(
       h(
         'div',
@@ -141,6 +166,8 @@ export const sunday: SceneModule = {
     const track = el.querySelector<HTMLElement>('.sd-track')!;
     const cards = q('.sd-card') as HTMLElement[];
     const open = viewer((i) => centre(track, i, true));
+
+    const keep = keepAround(cards, (i) => picture(PHOTOS[i], { alt: '', sizes: '(min-width: 1024px) 440px, 82vw', eager: true }));
 
     warmImages('sunday', el.querySelector('.sd-mosaic')!);
 
@@ -182,10 +209,18 @@ export const sunday: SceneModule = {
       const slot = (GALLERY - LINES) / lines.length;
 
       // The cards stand on a curve: the one in the middle faces DAD, the others turn away.
+      let shown = false;
       const curve = () => {
+        const at = middle(track);
+        // enough each side for the screen and a quick swipe
+        keep(shown ? at : null, Math.ceil(track.clientWidth / cards[at].offsetWidth) + 1);
         const mid = track.scrollLeft + track.clientWidth / 2;
         const bend = innerWidth < 768 ? 0.5 : 1; // gentler on a phone, so the next photo still peeks in
         for (const card of cards) {
+          if (!card.classList.contains('is-live')) {
+            card.style.transform = card.style.opacity = '';
+            continue;
+          }
           const d = clamp((card.offsetLeft + card.offsetWidth / 2 - mid) / track.clientWidth, -1.2, 1.2);
           card.style.transform = rm ? '' : `perspective(1100px) translateZ(${(-Math.abs(d) * 170 * bend).toFixed(1)}px) rotateY(${(-d * 34 * bend).toFixed(2)}deg)`;
           card.style.opacity = String(1 - Math.min(0.55, Math.abs(d) * 0.7));
@@ -235,11 +270,18 @@ export const sunday: SceneModule = {
 
       const off = onProgress('sunday', (p) => {
         tl.progress(p);
+        // the photos come while the lines are read, and go once the mosaic has taken over
+        const show = p > LINES && p < MOSAIC + 0.08;
+        if (show !== shown) {
+          shown = show;
+          curve();
+        }
         fx.scene('sunday', p);
       });
       curve();
       return () => {
         off();
+        keep(null);
         ro.disconnect();
         track.removeEventListener('scroll', onScroll);
         cancelAnimationFrame(raf);
