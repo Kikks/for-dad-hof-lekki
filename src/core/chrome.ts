@@ -1,4 +1,4 @@
-/** Persistent UI: Chapters, Explore the Gift, sound toggle, Skip to the Film, the director pill, a live region. */
+/** Persistent UI: Chapters, sound toggle, Skip to the Film, the director pill, a live region. */
 import { bus, SCENE_ORDER, type SceneId } from './bus';
 import { h, icon } from './dom';
 import { fx } from './fx';
@@ -9,7 +9,6 @@ import type { SceneModule } from '../scenes/kit';
 export interface ChromeOpts {
   scenes: SceneModule[];
   onSound: (on: boolean) => void;
-  onArchive: () => void;
   director: () => Director | null;
 }
 
@@ -41,7 +40,6 @@ export function mountChrome(o: ChromeOpts) {
     { class: 'ch-dialog', 'aria-labelledby': 'ch-h', 'data-lenis-prevent': '' },
     h('div', { class: 'ch-head' }, h('h2', { id: 'ch-h', class: 'caps' }, 'Chapters'), h('button', { type: 'button', class: 'icon-btn ch-close', 'aria-label': 'Close chapters', html: icon.close })),
     list,
-    h('a', { href: '#archive', class: 'btn btn--ghost ch-archive', 'data-action': 'archive' }, 'Explore the Gift'),
   ) as HTMLDialogElement;
   const chBtn = h('button', { type: 'button', class: 'chrome-btn chrome-chapters', 'aria-haspopup': 'dialog' }, 'Chapters');
   chBtn.addEventListener('click', () => {
@@ -70,9 +68,6 @@ export function mountChrome(o: ChromeOpts) {
     dlg.close();
     jumpTo(b.dataset.id as SceneId);
   });
-
-  /* Explore the Gift */
-  const archive = h('a', { href: '#archive', class: 'chrome-btn chrome-archive', 'data-action': 'archive' }, 'Explore the Gift');
 
   /* Sound */
   const sound = h('button', { type: 'button', class: 'icon-btn chrome-sound', 'aria-pressed': 'false', 'aria-label': 'Sound' });
@@ -120,18 +115,8 @@ export function mountChrome(o: ChromeOpts) {
     root.dataset.scene = id;
   });
 
-  root.addEventListener('click', (e) => {
-    const a = (e.target as Element).closest('[data-action="archive"]');
-    if (a) {
-      e.preventDefault();
-      dlg.open && dlg.close();
-      o.director()?.pause('user');
-      o.onArchive();
-    }
-  });
-
   root.append(
-    h('div', { class: 'chrome-top' }, chBtn, h('div', { class: 'chrome-right' }, archive, sound)),
+    h('div', { class: 'chrome-top' }, chBtn, h('div', { class: 'chrome-right' }, sound)),
     h('div', { class: 'chrome-bottom' }, skip, pill),
     dlg,
     live,

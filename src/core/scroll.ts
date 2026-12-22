@@ -87,10 +87,6 @@ export function initScroll(opts: { reducedMotion: boolean }): void {
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }
 
-export function getLenis() {
-  return lenis;
-}
-
 /** Register a scene section. Emits enter/leave/progress/near on the bus. */
 export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout, bounds: SceneBounds = {}): void {
   const r = { id, el, layout, p: 0, land: bounds.land ?? 0 } as Registered;
@@ -117,7 +113,7 @@ export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout,
         current = id;
         bus.emit('scene:enter', { id, dir });
         near(id, true);
-        if (!location.hash.startsWith('#archive')) history.replaceState(null, '', `#${id}`);
+        history.replaceState(null, '', `#${id}`);
       } else if (current === id) {
         bus.emit('scene:leave', { id, dir });
       }
@@ -221,9 +217,9 @@ export function holdScroll(on: boolean, onTry?: () => void) {
   holding = new AbortController();
   const { signal } = holding;
   stopScroll();
-  // iOS can still pan a locked page: refuse the gesture itself. Dialogs and "Explore the Gift" keep theirs.
+  // iOS can still pan a locked page: refuse the gesture itself. Dialogs keep theirs.
   const block = (e: Event) => {
-    if ((e.target as Element | null)?.closest?.('dialog, #archive')) return;
+    if ((e.target as Element | null)?.closest?.('dialog')) return;
     if (e.cancelable) e.preventDefault();
     onTry?.();
   };

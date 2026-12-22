@@ -16,7 +16,7 @@ export type Focal = [x: number, y: number];
 
 export interface Station {
   slot: MediaRef;
-  /** Short label for the photo (archive, accessibility). */
+  /** Short label for the photo (accessibility). */
   label: string;
   alt: string;
   caption: string;

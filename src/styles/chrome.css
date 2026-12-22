@@ -35,8 +35,6 @@
     color: var(--text-dim); text-decoration: none; display: inline-flex; align-items: center;
   }
   .chrome-btn:hover { color: var(--gold); border-color: var(--rule); }
-  .chrome-archive { display: none; }
-  @media (min-width: 640px) { .chrome-archive { display: inline-flex; } }
   .chrome-skip { margin-right: auto; }
 
   .dir-pill {

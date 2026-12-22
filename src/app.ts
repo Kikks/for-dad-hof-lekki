@@ -12,7 +12,6 @@ import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sce
 import { initLoops } from './core/assets';
 import { mountChrome } from './core/chrome';
 import { createDirector, type Director } from './core/director';
-import { openArchive, closeArchive, archiveOpen } from './core/archive';
 import { story } from './content/story';
 import { SCENES } from './scenes';
 import type { Ctx } from './scenes/kit';
@@ -36,17 +35,6 @@ let initialHash = '' as SceneId;
 
 /** A deep link (#film, …) to take once the gate is passed, or null for the opening. */
 export const deepLink = () => (initialHash && initialHash !== 'thisway' && hasScene(initialHash) ? initialHash : null);
-
-/** The plain view, opened before (or without) walking in; onClose runs when it is left. */
-export function archiveOnly(onClose: () => void) {
-  openArchive(story, onClose);
-  const back = () => {
-    if (location.hash === '#archive' || !archiveOpen()) return;
-    removeEventListener('popstate', back);
-    closeArchive(onClose);
-  };
-  addEventListener('popstate', back);
-}
 
 /** No gate (?enter=quiet): mount and walk straight in. */
 export async function start(o: { choice: GateChoice; ctx: AudioContext | null; prefs: Prefs; primeAudio: () => AudioContext | null }) {
@@ -122,28 +110,14 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
     bus.emit('sound', { on });
     bus.emit('mode', fx.mode);
   };
-  const toArchive = () => {
-    fx.pauseAll();
-    openArchive(story);
-  };
-  mountChrome({ scenes: SCENES, onSound: setSound, onArchive: toArchive, director: () => director });
+  mountChrome({ scenes: SCENES, onSound: setSound, director: () => director });
   director = createDirector(SCENES, ctx);
   html.classList.add('is-in');
 
   document.addEventListener('click', (e) => {
     const t = (e.target as Element).closest<HTMLElement>('[data-action]');
     if (!t || t.closest('#chrome')) return;
-    if (t.dataset.action === 'archive') {
-      e.preventDefault();
-      director?.pause('user');
-      toArchive();
-    } else if (t.dataset.action === 'again') {
-      jumpTo('thisway').then(() => fx.mode.autoplay && director?.start());
-    }
-  });
-  addEventListener('popstate', () => {
-    if (location.hash !== '#archive' && archiveOpen()) closeArchive();
-    else if (location.hash === '#archive' && !archiveOpen()) toArchive();
+    if (t.dataset.action === 'again') jumpTo('thisway').then(() => fx.mode.autoplay && director?.start());
   });
 
   /* grade hooks for E2 (fallback.css + stage): html[data-scene] and --scene-p */

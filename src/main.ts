@@ -64,12 +64,10 @@ const story = document.getElementById('story')!;
 
 /** The walk, mounted behind the gate: scroll locked, silent. A failed load is tried again at the tap. */
 let mountP: ReturnType<typeof loadApp> | null = null;
-let mounted = false;
 function mountBehind() {
   return (mountP ??= loadApp()
     .then(async (app) => {
       await app.mount({ prefs, primeAudio, gated: true });
-      mounted = true;
       return app;
     })
     .catch((e) => {
@@ -115,24 +113,8 @@ gate.querySelector<HTMLButtonElement>('.gate__walk')!.addEventListener('click', 
   });
 });
 
-/* "See everything" (the skip link) works before, and without, walking in. Once the walk is
-   mounted, app.ts owns every [data-action="archive"] click. */
-async function archiveFromGate() {
-  const app = await loadApp();
-  // Leaving the plain view lands on the gate, with the walk mounted behind it.
-  app.archiveOnly(() => {
-    if (!gate.hidden) gated();
-  });
-}
-document.querySelector('.skip-link[data-action="archive"]')?.addEventListener('click', (e) => {
-  if (mounted || gate.hidden) return;
-  e.preventDefault();
-  archiveFromGate();
-});
-
-if (location.hash === '#archive' || location.pathname.replace(/\/$/, '') === '/archive') archiveFromGate();
 /* QA / sharing shortcut: ?enter=quiet skips the gate (sound needs a tap, so only 'quiet' is honoured). */
-else if (params.get('enter') === 'quiet') {
+if (params.get('enter') === 'quiet') {
   gate.hidden = true;
   loadApp()
     .then((app) => app.start({ choice: 'quiet', ctx: null, prefs, primeAudio }))

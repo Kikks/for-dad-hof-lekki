@@ -53,7 +53,6 @@ export const heritage: SceneModule = {
       h(
         'div',
         { class: 'he-actions' },
-        h('a', { class: 'btn btn--primary', href: '#archive', 'data-action': 'archive' }, 'Explore the Gift'),
         h('button', { type: 'button', class: 'btn btn--ghost', 'data-action': 'again' }, 'Take the Journey Again'),
       ),
       h('p', { class: 'caps-s he-fine' }, 'Heritage of Faith · Lekki'),

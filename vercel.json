@@ -5,7 +5,6 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/archive", "destination": "/index.html" },
     { "source": "/with-love", "destination": "/index.html" }
   ],
   "headers": [
