@@ -1,7 +1,8 @@
 /**
  * The envelope opening's two pictures, from the designer's JPEGs to AVIF and WebP: the shore from
- * Intro Screen/, the envelope (HOF Lekki seal) from "updated assets/". The link preview picture is
- * the designer's own file, copied as it is.
+ * Intro Screen/, the envelope (HOF Lekki seal) from "updated assets/". The link preview and
+ * email pictures are the designer's own files, copied as they are (the birthday email loads its own
+ * from the live site: keep that path).
  */
 import { copyFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,5 +21,5 @@ await Promise.all([
     sharp(src).avif({ quality: 62, effort: 6 }).toFile(path.join(OUT, `${n}.avif`)),
     sharp(src).webp({ quality: 82 }).toFile(path.join(OUT, `${n}.webp`)),
   ]),
-  copyFile(path.join(NEW, 'preview.jpg'), path.join(OUT, 'preview.jpg')),
+  ...['preview.jpg', 'email-envelope.jpg'].map((f) => copyFile(path.join(NEW, f), path.join(OUT, f))),
 ]);
