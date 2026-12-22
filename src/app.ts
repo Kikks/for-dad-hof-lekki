@@ -10,6 +10,7 @@ import { bus, type Mode, type SceneId, type Tier } from './core/bus';
 import { fx } from './core/fx';
 import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP, stopScroll, startScroll, holdScroll } from './core/scroll';
 import { initLoops } from './core/assets';
+import { ahead, startAhead } from './core/ahead';
 import { mountChrome } from './core/chrome';
 import { createDirector, type Director } from './core/director';
 import { story } from './content/story';
@@ -98,6 +99,8 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
     }
   }
   refresh();
+  for (const { id, el } of built) el.querySelectorAll('img').forEach((img) => ahead(id, () => img));
+  startAhead({ saveData: prefs.saveData });
 
   /* 2. chrome + director */
   const setSound = (on: boolean) => {

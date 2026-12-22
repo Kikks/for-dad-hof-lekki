@@ -43,6 +43,8 @@ export interface Events {
   director: { state: 'idle' | 'walking' | 'paused' | 'done' };
 
   /** el is null for YouTube embeds (not routable through Web Audio). */
+  /** Play was tapped; 'media:play' follows once it is moving. */
+  'media:ask': { id: string };
   'media:play': { id: string; kind: MediaKind; el: HTMLMediaElement | null };
   'media:pause': { id: string };
   'media:end': { id: string };

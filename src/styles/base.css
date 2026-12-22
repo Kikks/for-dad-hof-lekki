@@ -76,6 +76,7 @@
   /* media */
   .pic, .pic img { width: 100%; height: 100%; }
   .pic img { object-fit: cover; object-position: var(--focal, 50% 50%); }
+  .pic img { background: 50% 50% / cover no-repeat; background-position: var(--focal, 50% 50%); }
   .cover { position: absolute; inset: 0; }
   .cover img { width: 100%; height: 100%; object-fit: cover; }
   .media-leaf {
