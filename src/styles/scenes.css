@@ -11,11 +11,14 @@
 }
 
 @layer scenes {
+  .w { display: inline-block; }
+
   /* ───────── 1 This Way ───────── */
   .s-thisway .stage { display: block; }
   .s-thisway .bg { opacity: 0.55; }
+  .tw-sky { scale: calc(1 + var(--scene-p, 0) * 0.35); }
   .tw-sky-shade { position: absolute; inset: 0; background: linear-gradient(180deg, var(--ink) 0%, color-mix(in srgb, var(--ink) 40%, transparent) 45%, var(--ink) 100%); }
-  .tw-logo-wrap { position: absolute !important; left: 50%; top: 14svh; width: min(60vw, 340px); translate: -50% 0; color: var(--gold); }
+  .tw-logo-wrap { position: absolute !important; left: 0; right: 0; margin-inline: auto; top: 14svh; width: min(60vw, 340px); color: var(--gold); }
   .tw-logo { width: 100%; height: auto; overflow: visible; }
   .tw-dad { position: absolute !important; inset: 0; display: grid; place-items: center; pointer-events: none; }
   .tw-dad__word { color: var(--ivory); text-shadow: 0 0 60px color-mix(in srgb, var(--dawn) 25%, transparent); }
@@ -83,10 +86,10 @@
   .s-walkway.is-portrait .wk-world { top: 42%; }
   .wk-vanish { top: 46%; }
   .s-walkway.is-portrait .wk-vanish { top: 42%; }
-  .s-walkway.is-portrait .wk-station { width: min(84vw, 400px); }
+  .s-walkway.is-portrait .wk-station { width: min(108vw, 480px); }
   .s-walkway.is-portrait .wk-bg { opacity: 0.4; }
   .s-walkway.is-portrait .wk-caption, .s-walkway.is-portrait .wk-caption[data-side='l'] {
-    left: var(--gutter); right: var(--gutter); bottom: calc(4svh + var(--safe-b)); max-width: none; text-align: center;
+    left: var(--gutter); right: var(--gutter); bottom: calc(76px + var(--safe-b)); max-width: none; text-align: center;
     font-size: var(--step-1); border: 0; border-top: 1px solid var(--gold); padding: var(--s-2);
     background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 70%, transparent), color-mix(in srgb, var(--ink) 92%, transparent));
   }
@@ -118,6 +121,7 @@
     .gf-title, .gf-lines, .gf-after { padding-inline: var(--gutter); }
     .gf-film { width: 100%; }
     .gf-player .mp { box-shadow: none; }
+    .gf-player { --mp-gutter: 0.9rem; }
   }
 
   /* 03 The Man We Call DAD: the closed doors carry the title and the lines. */
@@ -144,25 +148,103 @@
 
   /* 04 After the Amen: the witnesses' faceless backplate, a dawn rim rising with the scene. */
   .wt-bgwrap { opacity: 0.32; }
+  /* The room comes slowly nearer as DAD scrolls. */
+  .wt-loop { scale: calc(1 + var(--scene-p, 0) * 0.28); }
   .wt-rim { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 110%, var(--dawn), transparent 70%); opacity: calc(0.3 + var(--scene-p, 0) * 0.6); }
 
-  /* 05 DAD, It's Our Turn!: flecks of gold and dawn drift up behind the words. */
-  .kd-flecks { position: absolute !important; inset: 0; overflow: hidden; pointer-events: none; z-index: 0 !important; }
-  .kd-flecks i {
+  /* Flecks of gold and dawn drift up behind the words (05 and 09). */
+  .flecks { position: absolute !important; inset: 0; overflow: hidden; pointer-events: none; z-index: 0 !important; }
+  .flecks i {
     position: absolute; bottom: -4vh; left: calc(var(--i) * 3.6% + 1%); width: calc(4px + mod(var(--i), 4) * 3px); aspect-ratio: 1; border-radius: 50%;
     background: var(--gold); opacity: 0; animation: fleck calc(9s + mod(var(--i), 5) * 2.2s) linear calc(var(--i) * -0.9s) infinite;
   }
-  .kd-flecks i:nth-child(3n) { background: var(--dawn); }
-  .kd-flecks i:nth-child(4n) { border-radius: 2px; rotate: 45deg; }
+  .flecks i:nth-child(3n) { background: var(--dawn); }
+  .flecks i:nth-child(4n) { border-radius: 2px; rotate: 45deg; }
   @keyframes fleck { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 0.8; } 85% { opacity: 0.5; } 100% { transform: translateY(-110vh) rotate(160deg); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .kd-flecks { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .flecks { display: none; } }
   .s-kids .gf-h { color: var(--dawn); }
 
-  /* ───────── 10 Turn ───────── */
-  .tn-plates { position: absolute !important; inset: 0; z-index: 0 !important; }
-  .tn-plate { position: absolute; inset: 0; }
-  .tn-plate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 55%, transparent), transparent 35%, transparent 55%, var(--ink) 100%); pointer-events: none; }
-  .tn-dawn { position: absolute !important; inset: 0; background: radial-gradient(80% 55% at 50% 70%, color-mix(in srgb, var(--dawn) 40%, transparent), transparent 70%); mix-blend-mode: screen; pointer-events: none; }
+  /* ───────── 06 On Sunday, We Celebrated You ───────── */
+  .s-sunday { z-index: 1; } /* over the first screen of 07, which it dissolves into */
+  .s-sunday .stage { background: var(--ink); }
+  .sd-room { position: absolute !important; inset: 0; background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--dawn) 26%, transparent), transparent 70%), radial-gradient(80% 50% at 50% 110%, color-mix(in srgb, var(--ember) 30%, transparent), transparent 70%), linear-gradient(180deg, #1d1420, var(--ink)); }
+  .sd-head, .sd-lines { position: absolute !important; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-2); padding-inline: var(--gutter); text-align: center; pointer-events: none; }
+  .sd-eyebrow { justify-content: center; letter-spacing: 0.14em; }
+  .sd-eyebrow::before { content: none; }
+  .sd-h { max-width: 13ch; color: var(--ivory); text-wrap: balance; }
+  @media (max-width: 767px) { .sd-h { font-size: 3.1rem; } .sd-eyebrow { font-size: 0.66rem; letter-spacing: 0.08em; white-space: nowrap; } }
+  .sd-line { grid-area: 1 / 1; max-width: 24ch; align-self: center; color: var(--ivory); text-wrap: balance; }
+  .sd-line + .sd-line { color: var(--gold); font-style: italic; }
+  .sd-gallery { position: absolute !important; inset: 0; display: grid; align-content: center; }
+  .sd-track {
+    --card-h: min(66svh, 40rem); position: relative; display: flex; align-items: center; gap: clamp(0.9rem, 2.4vw, 2.2rem); height: 82svh;
+    padding-inline: 42vw; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: grab;
+  }
+  .sd-track::-webkit-scrollbar { display: none; }
+  .sd-track.is-dragging { scroll-snap-type: none; cursor: grabbing; }
+  .sd-card {
+    flex: none; width: min(74vw, calc(var(--card-h) * var(--ar, 0.8))); aspect-ratio: var(--ar, 0.8); padding: 6px; border: 1px solid var(--rule); border-radius: 3px;
+    background: color-mix(in srgb, var(--ink-2) 80%, transparent); box-shadow: 0 34px 80px -34px rgb(0 0 0 / .9); scroll-snap-align: center; cursor: inherit; will-change: transform;
+  }
+  .sd-card .pic, .sv-item .pic { aspect-ratio: auto !important; }
+  .sd-prev, .sd-next { position: absolute !important; top: 50%; margin-top: -24px; }
+  .sd-prev { left: var(--gutter); } .sd-next { right: var(--gutter); }
+  @media (max-width: 767px) { .sd-prev, .sd-next { top: auto; bottom: calc(2svh + var(--safe-b)); margin: 0; } .sd-prev { left: calc(50% - 56px); } .sd-next { right: calc(50% - 56px); } }
+  /* 55 portraits: 5 × 11 on a phone, 11 × 5 on a wide screen, edge to edge. */
+  .sd-mosaic { position: absolute !important; inset: 0; display: grid; grid-template: repeat(11, 1fr) / repeat(5, 1fr); gap: 2px; pointer-events: none; }
+  @media (min-aspect-ratio: 1/1) { .sd-mosaic { grid-template: repeat(5, 1fr) / repeat(11, 1fr); } }
+  .sd-tile { position: relative; overflow: hidden; min-width: 0; min-height: 0; }
+  .sd-tile .pic { aspect-ratio: auto !important; }
+  .sd-tile img { object-position: 50% 34%; }
+
+  /* A photo in full. */
+  .sv { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(6 9 16 / .96); color: var(--ivory); overflow: hidden; }
+  .sv::backdrop { background: rgb(6 9 16 / .9); }
+  .sv[open] { animation: sv-in 320ms var(--ease-out); }
+  @keyframes sv-in { from { opacity: 0; transform: scale(0.96); } }
+  .sv-track { position: relative; display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; outline: none; }
+  .sv-track::-webkit-scrollbar { display: none; }
+  .sv-item { flex: none; width: 100%; height: 100%; padding: calc(4.6rem + var(--safe-t)) clamp(0.5rem, 6vw, 6rem) calc(4.6rem + var(--safe-b)); scroll-snap-align: center; scroll-snap-stop: always; }
+  .sv-item img { object-fit: contain; }
+  .sv-count { position: absolute; left: 0; right: 0; bottom: calc(1.9rem + var(--safe-b)); text-align: center; pointer-events: none; }
+  .sv > .icon-btn { position: absolute; }
+  .sv-close { top: calc(var(--s-2) + var(--safe-t)); right: var(--s-2); }
+  .sv-prev { left: var(--s-2); bottom: calc(var(--s-2) + var(--safe-b)); } .sv-next { right: var(--s-2); bottom: calc(var(--s-2) + var(--safe-b)); }
+  @media (min-width: 768px) { .sv-prev, .sv-next { bottom: 50%; margin-bottom: -24px; } }
+
+  /* ───────── 07 Look Behind You ───────── */
+  /* Two screens up: it waits, still, under the last screen of 06 while that dissolves. */
+  .s-turn { margin-top: calc(var(--vh) * -200); }
+  .s-turn .stage { background: var(--ink); }
+  .tn-room { position: absolute !important; inset: 0; z-index: 0 !important; background: radial-gradient(90% 70% at 50% 45%, #2a1d16, var(--ink) 85%); }
+  /* The doors, the wall of his children, the whole room: side by side, sliding past as he turns. */
+  .tn-turn { position: relative; display: flex; width: max-content; height: 100%; will-change: transform; }
+  .tn-plate { position: relative; z-index: 1; flex: none; width: 100vw; height: 100%; overflow: hidden; }
+  .tn-plate::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 40%, transparent), transparent 35%, transparent 60%, color-mix(in srgb, var(--ink) 80%, transparent) 100%); pointer-events: none; }
+  /* The congregation's soft edge lies over the wall, and is off screen once the turn is done. */
+  .tn-back { width: 120vw; margin-left: -20vw; -webkit-mask-image: linear-gradient(90deg, transparent, #000 20vw); mask-image: linear-gradient(90deg, transparent, #000 20vw); }
+  /* Held upright, a phone would crop the room to one face: stand the photo above the words instead. */
+  @media (max-aspect-ratio: 1/1) {
+    .tn-back .cover { bottom: auto; height: 62svh; }
+    .tn-back::after { background: linear-gradient(180deg, transparent 44%, var(--ink) 61%); }
+  }
+  /* Wider than the screen: its first stretch comes out of the dark beside the doors, its last goes
+     under the congregation, and the screen between them is all wall. */
+  .tn-wall { position: relative; flex: none; width: 140vw; height: 100%; overflow: hidden; }
+  .tn-wall::after { content: ''; position: absolute; inset: 0; pointer-events: none; background:
+    linear-gradient(90deg, var(--ink), transparent 20vw),
+    linear-gradient(180deg, rgb(8 10 16 / .5), transparent 18% 82%, rgb(8 10 16 / .55)), radial-gradient(60vw 90% at 50% 50%, transparent 45%, rgb(8 10 16 / .5)); }
+  .tn-tilt { height: 100%; }
+  .tn-run { display: flex; width: max-content; height: 100%; will-change: transform; }
+  /* Masonry with no cropping: a column is 1.64 rows wide, so a portrait is two cells, a landscape
+     one, a big landscape four. 84 cells fill 4 rows on a wide screen and 6 on a phone (story.turn.wall). */
+  .tn-grid { --rows: 4; --gap: 6px; flex: none; display: grid; grid-auto-flow: column dense; grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); grid-auto-columns: calc(100svh / var(--rows) * 1.64); gap: var(--gap); padding-right: var(--gap); }
+  @media (max-aspect-ratio: 1/1) { .tn-grid { --rows: 6; --gap: 4px; } }
+  .tn-tile { position: relative; overflow: hidden; background: var(--ink-2); }
+  .tn-tile.is-tall { grid-row: span 2; }
+  .tn-tile.is-big { grid-area: span 2 / span 2; }
+  .tn-tile .pic { aspect-ratio: auto !important; }
+  .tn-dawn { position: absolute !important; inset: 0; background: radial-gradient(80% 55% at 50% 70%, color-mix(in srgb, var(--dawn) 14%, transparent), transparent 70%); mix-blend-mode: screen; pointer-events: none; }
   .tn-after { position: absolute !important; z-index: 2; left: var(--gutter); right: var(--gutter); bottom: 10svh; display: grid; gap: var(--s-2); justify-items: center; text-align: center; }
   .tn-after { background: radial-gradient(closest-side, rgb(8 10 16 / .78), rgb(8 10 16 / .45) 55%, transparent); padding: 6svh var(--gutter) 2svh; }
   @media (max-width: 767px) { .tn-after { left: 0; right: 0; bottom: 0; padding: 14svh var(--gutter) calc(8svh + var(--safe-b)); background: linear-gradient(180deg, transparent, rgb(8 10 16 / .82) 28%, rgb(8 10 16 / .92)); } }
@@ -171,35 +253,35 @@
   .tn-walking { color: var(--dawn); font-style: italic; }
 
   /* ───────── 11 Prayer ───────── */
-  .pr-faces { opacity: 0.18; }
-  .pr-faces .media-leaf { filter: grayscale(1) brightness(0.7); }
-  .pr-flame { position: absolute !important; left: 50%; top: 34svh; width: 0; height: 0; opacity: calc(0.15 + var(--flame, 0) * 1.1); }
+  /* The room comes up out of the dark with the flame. */
+  .pr-faces { opacity: calc(0.1 + var(--flame, 0) * 0.42); }
+  .pr-faces .media-leaf { filter: grayscale(calc(1 - var(--flame, 0) * 0.7)) sepia(calc(var(--flame, 0) * 0.35)) brightness(0.7); }
+  .pr-glow { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; opacity: calc(0.12 + var(--flame, 0) * 0.88); background: radial-gradient(75vmax 60vmax at 50% 42%, color-mix(in srgb, var(--gold) 34%, transparent), color-mix(in srgb, var(--ember) 14%, transparent) 45%, transparent 75%); }
+  .pr-flame { position: absolute !important; left: 50%; top: 46svh; width: 0; height: 0; }
   .pr-flame span {
-    position: absolute; left: 0; top: 0; translate: -50% -80%;
-    width: calc(14px + var(--flame, 0) * 40px); height: calc(26px + var(--flame, 0) * 80px);
+    position: absolute; left: 0; top: 0; translate: -50% -100%;
+    width: calc(26px + var(--flame, 0) * 64px); height: calc(50px + var(--flame, 0) * 150px);
     border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
     background: radial-gradient(60% 70% at 50% 72%, var(--dawn), var(--gold) 45%, transparent 80%);
     animation: flicker 2.2s ease-in-out infinite; transform-origin: 50% 90%;
   }
-  .pr-flame span:nth-child(2) { width: calc(60px + var(--flame, 0) * 180px); height: calc(60px + var(--flame, 0) * 180px); border-radius: 50%; translate: -50% -60%; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent), transparent 65%); animation: none; }
-  .pr-flame span:nth-child(3) { width: calc(8px + var(--flame, 0) * 16px); height: calc(14px + var(--flame, 0) * 30px); background: radial-gradient(circle at 50% 70%, #fff, var(--dawn) 60%, transparent); }
-  .s-prayer.is-held .pr-flame { filter: brightness(1.35); scale: 1.15; transition: scale 600ms, filter 600ms; }
+  .pr-flame span:nth-child(2) { width: calc(120px + var(--flame, 0) * 340px); height: calc(120px + var(--flame, 0) * 340px); border-radius: 50%; translate: -50% -66%; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 30%, transparent), transparent 65%); animation: none; }
+  .pr-flame span:nth-child(3) { width: calc(12px + var(--flame, 0) * 26px); height: calc(24px + var(--flame, 0) * 62px); background: radial-gradient(circle at 50% 70%, #fff, var(--dawn) 60%, transparent); }
   html:not([data-tier='0']) .pr-flame { display: none; }
-  /* The flame high in the frame; one line at a time beneath it; the button at the foot. */
+  /* The flame high in the frame; one line at a time beneath it. */
   .s-prayer .stage { display: block; }
   .pr-title { position: absolute !important; top: calc(var(--s-6) + var(--safe-t)); left: 0; right: 0; text-align: center; color: var(--gold); }
-  .pr-lines { position: absolute !important; left: var(--gutter); right: var(--gutter); top: 58svh; bottom: 13svh; display: grid; place-items: center; text-align: center; }
+  .pr-lines { position: absolute !important; left: var(--gutter); right: var(--gutter); top: 58svh; bottom: 8svh; display: grid; place-items: center; text-align: center; }
   .pr-line, .pr-amen { grid-area: 1 / 1; max-width: 26ch; text-wrap: balance; color: var(--ivory); text-shadow: 0 2px 24px rgb(8 10 16 / .8); }
   .pr-line--intro { color: var(--text-dim); max-width: 30ch; }
-  @media (max-width: 767px) { .pr-lines { top: 50svh; bottom: 16svh; } .pr-line, .pr-amen { font-size: var(--step-2); max-width: 22ch; } .pr-hold { white-space: nowrap; } }
+  @media (max-width: 767px) { .pr-lines { top: 53svh; bottom: 8svh; } .pr-line, .pr-amen { font-size: var(--step-2); max-width: 22ch; } }
   .pr-amen { color: var(--dawn); font-style: italic; }
-  .pr-hold { position: absolute !important; left: 50%; bottom: calc(5svh + var(--safe-b)); translate: -50% 0; }
-  .pr-hold { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
 
   /* ───────── 12 Heritage ───────── */
   .s-heritage .bg { opacity: 0.85; }
   .he-shade { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 45%, transparent), color-mix(in srgb, var(--ink) 20%, transparent) 40%, color-mix(in srgb, var(--ink) 80%, transparent)); }
-  .he-logo-wrap { position: absolute !important; left: 50%; top: 7svh; width: min(46vw, 230px); translate: -50% 0; color: var(--ivory); }
+  /* Centred by its margins, never by translate: GSAP freezes that into pixels when it scales the logo. */
+  .he-logo-wrap { position: absolute !important; left: 0; right: 0; margin-inline: auto; top: 7svh; width: min(46vw, 230px); color: var(--ivory); }
   .he-logo { width: 100%; height: auto; overflow: visible; }
   .he-logo path { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 1; }
   .he-copy { position: absolute !important; left: var(--gutter); right: var(--gutter); top: 32svh; display: grid; gap: var(--s-3); justify-items: center; text-align: center; }

@@ -1,14 +1,17 @@
 /**
  * The committee's own media: the three films and the birthday song, encoded by
  * scripts/media/stream.sh into public/media/stream/<name>.vN and public/media/audio.
+ * Each film is a ladder (720p, 480p, 360p) in master.m3u8: the player follows the connection.
  * Bump vN when a file is re-encoded (the /media path is cached as immutable).
- * resolve() is the one lookup for every slot: these first, then the generated manifest.
+ * resolve() is the one lookup for every slot: these first, then the Lekki photographs, then the
+ * generated manifest.
  */
 import type { MediaEntry } from '../core/contracts';
 import { media } from './manifest.generated';
+import { photos } from './photos.generated';
 
 const film = (name: string, duration: number): MediaEntry['video'] => ({
-  hls: `/media/stream/${name}/index.m3u8`,
+  hls: `/media/stream/${name}/master.m3u8`,
   poster: `/media/stream/${name}/poster.jpg`,
   duration,
   w: 1280,
@@ -27,4 +30,4 @@ const FINAL: Record<string, MediaEntry> = {
   },
 };
 
-export const resolve = (slot: string): MediaEntry | undefined => FINAL[slot] ?? media(slot);
+export const resolve = (slot: string): MediaEntry | undefined => FINAL[slot] ?? photos[slot] ?? media(slot);

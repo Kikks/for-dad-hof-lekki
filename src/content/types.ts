@@ -15,7 +15,7 @@ export type MediaRef = SlotKey | (string & {});
 export type Focal = [x: number, y: number];
 
 export interface Station {
-  slot: SlotKey;
+  slot: MediaRef;
   /** Short label for the photo (archive, accessibility). */
   label: string;
   alt: string;
@@ -43,7 +43,6 @@ export interface FilmChapter {
 }
 
 export interface Story {
-  gate: { title: string; subtitle: string; walk: string; sound: string };
   thisway: {
     title: string;
     /** Revealed one at a time as DAD scrolls. */
@@ -60,6 +59,11 @@ export interface Story {
   film: FilmChapter & { poster: SlotKey };
   amen: FilmChapter;
   kids: FilmChapter;
+  sunday: {
+    title: string;
+    eyebrow: string;
+    opening: string[];
+  };
   turn: {
     title: string;
     /** The screens before the turn. */
@@ -67,9 +71,15 @@ export interface Story {
     /** The screens after it; the last one is when the scripture appears. */
     after: string[];
     verse: Verse;
+    /** The closed doors. */
     front: SlotKey;
-    back: SlotKey;
-    walls: SlotKey;
+    /**
+     * The masonry wall of his children that sweeps past as he turns; then the whole room.
+     * The order matters: these 84 cells (big landscape 4, portrait 2, landscape 1) fill both 4 rows
+     * and 6 rows with no holes. Swap a photo for one of the same shape, or re-check both layouts.
+     */
+    wall: { slot: MediaRef; alt: string; big?: boolean }[];
+    back: { slot: MediaRef; alt: string; focal?: Focal };
   };
   prayer: {
     title: string;

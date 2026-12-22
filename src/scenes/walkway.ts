@@ -6,6 +6,7 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { fx } from '../core/fx';
+import { bus } from '../core/bus';
 import { h, qsa, clamp } from '../core/dom';
 import { picture, loop } from '../core/assets';
 import { section, heading, light, onProgress, MQ, type SceneModule } from './kit';
@@ -102,12 +103,12 @@ export const walkway: SceneModule = {
       el.classList.add('is-corridor');
       el.classList.toggle('is-portrait', !corridor);
       const n = stations.length;
-      const X = () => (corridor ? Math.min(window.innerWidth * 0.29, 520) : window.innerWidth * 0.1);
-      const TURN = corridor ? 26 : 9;
+      const X = () => (corridor ? Math.min(window.innerWidth * 0.29, 520) : window.innerWidth * 0.15);
+      const TURN = corridor ? 26 : 16;
       // Where a photo is lit and its words shown (relative depth to the camera).
       const LIT: [number, number] = corridor ? [-1000, 60] : [-700, -150];
       // Where a photo has passed DAD and fades away: [start depth, length].
-      const PASS: [number, number] = corridor ? [120, 260] : [-230, 170];
+      const PASS: [number, number] = corridor ? [120, 260] : [-150, 160];
       const place = () =>
         stations.forEach((st, i) => {
           const side = st.dataset.side === 'r' ? 1 : -1;
@@ -124,6 +125,11 @@ export const walkway: SceneModule = {
           const fadeIn = clamp((rel + 4600) / 1400);
           const fadeOut = 1 - clamp((rel - PASS[0]) / PASS[1]);
           const o = fadeIn * fadeOut;
+          // On a phone there is no wall to pass along: the photo steps out to its own side instead.
+          if (!corridor) {
+            const out = clamp((rel + 330) / 300);
+            gsap.set(st, { x: (st.dataset.side === 'r' ? 1 : -1) * (X() + out * out * window.innerWidth * 1.1) });
+          }
           st.style.opacity = String(o);
           st.style.visibility = rel > 400 || o < 0.01 ? 'hidden' : 'visible';
           if (rel > LIT[0] && rel < LIT[1]) best = i;
@@ -153,7 +159,8 @@ export const walkway: SceneModule = {
       });
       render();
 
-      // cursor turns the head slightly
+      // The cursor turns the head slightly. On a phone DAD's own pace does it: a slow sway that
+      // leans with the swipe.
       let raf = 0;
       const head = { x: 0, y: 0 };
       const target = { x: 0, y: 0 };
@@ -162,20 +169,28 @@ export const walkway: SceneModule = {
         target.x = (e.clientX / innerWidth - 0.5) * 2;
         target.y = (e.clientY / innerHeight - 0.5) * 2;
       };
-      const tick = () => {
+      let lean = 0;
+      const offLean = fine ? null : bus.on('scroll:velocity', ({ v }) => (lean = clamp(v / 45, -1, 1)));
+      const tick = (t: number) => {
+        if (!fine) {
+          lean *= 0.94;
+          target.x = Math.sin(t / 1900) * 0.7 + lean * 0.9;
+          target.y = Math.cos(t / 2600) * 0.5 - Math.abs(lean);
+        }
         head.x += (target.x - head.x) * 0.08;
         head.y += (target.y - head.y) * 0.08;
         corridorEl.style.perspectiveOrigin = `${50 + head.x * 6}% ${46 + head.y * 4}%`;
         world.style.rotate = `y ${-head.x * 3}deg`;
         raf = requestAnimationFrame(tick);
       };
-      if (fine && !rm) {
-        addEventListener('pointermove', onMove, { passive: true });
+      if (!rm) {
+        if (fine) addEventListener('pointermove', onMove, { passive: true });
         raf = requestAnimationFrame(tick);
       }
       return () => {
         st.kill();
         cancelAnimationFrame(raf);
+        offLean?.();
         removeEventListener('pointermove', onMove);
         el.classList.remove('is-corridor');
         gsap.set([...stations, world], { clearProps: 'all' });

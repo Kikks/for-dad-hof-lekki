@@ -2,19 +2,12 @@
  * THE content file. Everything DAD reads or hears is set here, word for word from the
  * committee's brief (HOF Lekki, "For DAD / Birthday website").
  *
- * Copy guardrail (npm run check:content enforces it): no years, no founding dates,
+ * Copy guardrail (npm run check:content enforces it): no years (but the brief's one service date), no founding dates,
  * no former church names, nothing from before Heritage of Faith. No age. No emoji.
  */
 import type { Story } from './types';
 
 export const story: Story = {
-  gate: {
-    title: 'For DAD',
-    subtitle: 'A birthday gift from your children at Heritage of Faith, Lekki.',
-    walk: 'Walk In',
-    sound: 'For the best experience, keep your sound on.',
-  },
-
   thisway: {
     title: 'This Way, DAD',
     lines: [
@@ -34,14 +27,14 @@ export const story: Story = {
       'A little of what we’ve seen, loved and come to know about you over the years.',
     ],
     stations: [
-      { slot: 'walkway.station-1', label: 'Ministering', alt: 'DAD ministering on stage, facing the congregation.', caption: 'You’ve taught us to know God for ourselves. What a priceless gift that has been.', focal: [0.9, 0.42] },
+      { slot: 'lekki.ministering', label: 'Ministering', alt: 'DAD ministering in Lekki, standing among the congregation.', caption: 'You’ve taught us to know God for ourselves. What a priceless gift that has been.' },
       { slot: 'walkway.station-2', label: 'Denim jacket', alt: 'A portrait of DAD in a denim jacket.', caption: 'And then there’s this side of you. The laughter, the humour, the warmth. We love this DAD too.' },
       { slot: 'walkway.station-3', label: 'Grey suit', alt: 'A portrait of DAD in a grey suit.', caption: 'There are prayers you’ve prayed for us that we may never know about. Thank you for every single one.' },
       { slot: 'walkway.station-4', label: 'Hands raised', alt: 'DAD smiling, hands raised.', caption: 'There’s something about seeing you smile, DAD. We hope we’ve given you many reasons to.', focal: [0.5, 0.3] },
-      { slot: 'walkway.station-5', label: 'Congregation', alt: 'The congregation worshipping, DAD on the screen.', caption: 'Somewhere along the way, people who were once strangers became family. And now, we get to say it too. This is home.', focal: [0.6, 0.35] },
-      { slot: 'walkway.station-6', label: 'Preaching', alt: 'DAD preaching in a white auditorium.', caption: 'Stronger believers. Stronger families. Stronger local churches. A vision you’ve given your life to, and one we’re privileged to be part of.', focal: [0.48, 0.42] },
-      { slot: 'walkway.station-7', label: 'Teaching', alt: 'DAD teaching on stage in a blue suit.', caption: 'Wisdom. Power. Utterance. Some things we can already hear in your voice before you even say them.', focal: [0.55, 0.3] },
-      { slot: 'walkway.station-8', label: 'One more', alt: 'DAD preaching on the Heritage of Faith stage.', caption: 'We could fill these walls many times over and still have so much to say about you.', focal: [0.67, 0.45] },
+      { slot: 'lekki.congregation', label: 'Congregation', alt: 'The congregation in Lekki, DAD ministering at the front.', caption: 'Somewhere along the way, people who were once strangers became family. And now, we get to say it too. This is home.' },
+      { slot: 'lekki.close', label: 'Preaching', alt: 'DAD preaching in Lekki in a blue suit.', caption: 'Stronger believers. Stronger families. Stronger local churches. A vision you’ve given your life to, and one we’re privileged to be part of.' },
+      { slot: 'lekki.teaching', label: 'Teaching', alt: 'DAD teaching in Lekki beside the scripture on the screen.', caption: 'Wisdom. Power. Utterance. Some things we can already hear in your voice before you even say them.' },
+      { slot: 'lekki.preaching', label: 'One more', alt: 'The congregation in Lekki listening as DAD preaches.', caption: 'We could fill these walls many times over and still have so much to say about you.' },
     ],
     outro: ['But perhaps it’s time we showed you a little more.', 'Come along, DAD.'],
     flowers: ['walkway.flowers-1', 'walkway.flowers-2'],
@@ -83,14 +76,60 @@ export const story: Story = {
     after: ['From the youngest of us to the oldest, what a privilege it is to call you our father.'],
   },
 
+  sunday: {
+    title: 'On Sunday, We Celebrated You',
+    eyebrow: 'Heritage of Faith, Lekki • 20 December 2026',
+    opening: ['DAD, we couldn’t wait until today. So on Sunday, we had cake in church and took a few pictures.', 'Well… more than a few.'],
+  },
+
   turn: {
     title: 'Look Behind You',
     before: ['DAD, before you go any further…', 'There’s something we’d like you to see.', 'Look behind you.'],
     after: ['You have spent so much of your life showing us how to walk with God.', 'And look, DAD.', 'We’re walking.'],
     verse: { text: 'I have no greater joy than to hear that my children walk in truth.', ref: '3 John 1:4' },
     front: 'turn.front',
-    back: 'turn.back',
-    walls: 'turn.walls',
+    wall: [
+      { slot: 'members.1', alt: 'Two members studying together at a laptop.' },
+      { slot: 'members.2', alt: 'A member in a striped shirt, praying.' },
+      { slot: 'members.3', alt: 'A member in pink, hand raised, a notebook on her lap.' },
+      { slot: 'members.4', alt: 'A member with both arms lifted in worship, the church behind him.', big: true },
+      { slot: 'members.5', alt: 'Four members smiling together outside.' },
+      { slot: 'members.6', alt: 'A member leading worship, hand raised.' },
+      { slot: 'members.7', alt: 'A little girl with her chin on her hands.' },
+      { slot: 'members.8', alt: 'A minister laughing behind the pulpit.' },
+      { slot: 'members.9', alt: 'A member smiling with two peace signs.' },
+      { slot: 'members.10', alt: 'A member worshipping with one arm raised.' },
+      { slot: 'members.11', alt: 'A man and two little girls praying together.', big: true },
+      { slot: 'members.12', alt: 'A children’s teacher helping a child.' },
+      { slot: 'members.13', alt: 'A couple standing together outside.' },
+      { slot: 'members.14', alt: 'A member playing the drums.' },
+      { slot: 'members.15', alt: 'A minister teaching, the scripture on the screen behind him.' },
+      { slot: 'members.16', alt: 'Three members singing in worship.', big: true },
+      { slot: 'members.17', alt: 'A member smiling, arms folded.' },
+      { slot: 'members.18', alt: 'A minister preaching, arm stretched out.' },
+      { slot: 'members.19', alt: 'A little girl in purple at the children’s table.' },
+      { slot: 'members.20', alt: 'Three members in matching blue suits.' },
+      { slot: 'members.21', alt: 'A member seated with his hand raised.' },
+      { slot: 'members.22', alt: 'A member in pink waving, with a sign that says we prayed for you to come.' },
+      { slot: 'members.23', alt: 'A member singing, hand on her heart.' },
+      { slot: 'members.24', alt: 'The congregation in Lekki, listening.', big: true },
+      { slot: 'members.25', alt: 'A minister preaching with his arm raised.' },
+      { slot: 'members.26', alt: 'A member in a pink jacket, pointing and smiling.' },
+      { slot: 'members.27', alt: 'A member praying with both hands raised.' },
+      { slot: 'members.28', alt: 'A teacher putting a name tag on a child’s wrist.' },
+      { slot: 'members.29', alt: 'A member praying with open hands.' },
+      { slot: 'members.30', alt: 'A member in a dark suit, smiling outside.' },
+      { slot: 'members.31', alt: 'A member taking notes.' },
+      { slot: 'members.32', alt: 'A couple smiling.' },
+      { slot: 'members.33', alt: 'A children’s teacher leaning in to help a child.', big: true },
+      { slot: 'members.34', alt: 'Five members standing together outside.' },
+      { slot: 'members.35', alt: 'A minister seated, listening.' },
+      { slot: 'members.36', alt: 'A member in a blue jacket, smiling.' },
+      { slot: 'members.37', alt: 'A minister smiling and pointing from the pulpit.' },
+      { slot: 'members.38', alt: 'A member in a striped shirt, smiling outside.' },
+      { slot: 'members.39', alt: 'A member in a pink jacket, writing notes.' },
+    ],
+    back: { slot: 'members.congregation', alt: 'Behind you: your children in Lekki, worshipping.', focal: [0.6, 0.6] },
   },
 
   prayer: {
@@ -105,7 +144,7 @@ export const story: Story = {
       'And may you always have countless reasons to look at your children and rejoice.',
     ],
     amen: 'In Jesus’ name, Amen.',
-    still: 'prayer.still',
+    still: 'lekki.worship',
   },
 
   heritage: {

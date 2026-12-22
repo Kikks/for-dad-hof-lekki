@@ -1,5 +1,5 @@
 /**
- * 08 — Happy Birthday, DAD. The flame opens into the logo's circle, rising as the sun; the gold line
+ * 09 — Happy Birthday, DAD. The flame opens into the logo's circle, rising as the sun; the gold line
  * rewrites "Heritage"; then the birthday message line by line, the sign-off, and a word to MUM.
  */
 import { gsap } from 'gsap';
@@ -8,7 +8,7 @@ import { bus } from '../core/bus';
 import { h } from '../core/dom';
 import { picture, loop } from '../core/assets';
 import { logoSVG } from '../content/logo';
-import { reduced, section, onProgress, MQ, type SceneModule } from './kit';
+import { reduced, section, flecks, onProgress, MQ, type SceneModule } from './kit';
 
 export const heritage: SceneModule = {
   id: 'heritage',
@@ -28,6 +28,7 @@ export const heritage: SceneModule = {
         'div',
         { class: 'stage' },
         h('div', { class: 'bg' }, loop(s.sunrise, 'heritage', 'loop he-sun'), h('div', { class: 'he-shade' })),
+        flecks(),
         h('div', { class: 'he-logo-wrap', 'data-line': 'heritage:0' }, logo),
         h(
           'div',

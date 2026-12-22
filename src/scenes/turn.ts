@@ -1,87 +1,49 @@
 /**
- * 06 — Look Behind You. Three screens ("DAD, before you go any further…" … "Look behind you."),
- * then the drawn doors part on scroll (light floods through the gap) and E2's GL whip-pan commits
- * the 180° turn into the congregation. "We're walking." Only then the scripture. The DOM holds the front plate + doors before and the shout-out after.
- * Tier 0: the same doors (CSS 3D), then a crossfade with a 6% slide. Reduced motion: the leaves
- * fade instead of swinging.
+ * 07 — Look Behind You. Three screens on the closed doors ("DAD, before you go any further…" …
+ * "Look behind you."), then the doors part and scrolling turns DAD round: a wall of photographs
+ * of his children, floor to ceiling, sweeps past him until the whole congregation is in front of
+ * him. "We're walking." Only then the scripture.
+ *
+ * The wall never stands still: it runs sideways by itself, in a loop, and scrolling hurries it on.
+ * Everything is DOM, so it is the same walk on a phone, on a wide screen and with no WebGL.
+ * Reduced motion: the leaves fade, and the wall moves only with the scroll.
  */
 import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { fx } from '../core/fx';
-import { bus } from '../core/bus';
-import { h } from '../core/dom';
+import { h, range } from '../core/dom';
 import { picture, entry } from '../core/assets';
-import { section, verse, onProgress, crossing, reduced, type SceneModule } from './kit';
+import { section, verse, onProgress, crossing, reduced, warmImages, type SceneModule } from './kit';
 import '../gl/doors.css';
 
-/** Door leaves in the front plate, as fractions of the image (measured from turn-front). */
-const OPENING = { x: 0.3, y: 0.1042, w: 0.4, h: 0.8194 };
-/** The light beyond the doors; doors.css paints the same field (.tn-opening). */
-const LIGHT_STOPS: [number, string][] = [[0, '#fffdf6'], [0.35, '#fbe7c4'], [0.7, '#f2c98a'], [1, '#d9a35e']];
-
-/** The front plate with the doors fully open, for the GL whip-pan's first frame. */
-async function openDoorsPlate(url: string): Promise<string> {
-  const img = new Image();
-  img.decoding = 'async';
-  img.src = url;
-  await img.decode();
-  const W = img.naturalWidth, H = img.naturalHeight;
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const g = c.getContext('2d');
-  if (!g) return url;
-  g.drawImage(img, 0, 0);
-  const x = OPENING.x * W, y = OPENING.y * H, w = OPENING.w * W, h = OPENING.h * H;
-  g.save();
-  g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  g.translate(x + w * 0.5, y + h * 0.45);
-  g.scale(w * 0.6, h * 0.55);
-  const rg = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-  for (const [o, col] of LIGHT_STOPS) rg.addColorStop(o, col);
-  g.fillStyle = rg;
-  g.fillRect(-2, -2, 4, 4);
-  g.restore();
-  // the spill (.tn-spill at full strength), screened over the room
-  g.globalCompositeOperation = 'screen';
-  const glow = (cx: number, cy: number, rx: number, ry: number, a: number) => {
-    g.save();
-    g.translate(cx, cy);
-    g.scale(rx, ry);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    r.addColorStop(0, `rgba(255,236,200,${a})`);
-    r.addColorStop(0.7, 'rgba(255,236,200,0)');
-    g.fillStyle = r;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
-  };
-  glow(W * 0.5, H * 0.468, W * 0.34, H * 1.1 * 0.58, 0.5);
-  glow(W * 0.5, H * 0.945, W * 0.46, H * 1.1 * 0.16, 0.55);
-  return c.toDataURL('image/jpeg', 0.9);
-}
-
-/** Scene progress: the screens before, the doors, the turn, the lines after, the scripture. */
-const BEFORE = [0.02, 0.08, 0.14];
-const DOOR_A = 0.2, DOOR_B = 0.32, TURN = 0.36, UNTURN = 0.31;
-const AFTER = [0.48, 0.6, 0.7];
-const VERSE = 0.84;
+/** Scene progress: [in, out] of each screen before, the doors, the sideways pass, the lines after. */
+const BEFORE: [number, number][] = [[0, 0.17], [0.18, 0.255], [0.265, 0.345]];
+const DOOR_A = 0.34, DOOR_B = 0.42;
+/** The turn: doors to wall, the wall fills the screen, wall to congregation. */
+const PAN_A = 0.41, WALL_A = 0.5, WALL_B = 0.68, PAN_B = 0.77;
+/** The wall's own pace, in rows of the wall per second. */
+const DRIFT = 0.45;
+const AFTER = [0.78, 0.83, 0.87];
+const VERSE = 0.92;
 
 const bestUrl = (slot: string): string | undefined => {
   const e = entry(slot);
-  const list = e?.image?.jpg ?? e?.image?.webp;
-  return list?.[list.length - 1]?.url ?? e?.video?.poster;
+  const list = e?.image?.jpg.length ? e.image.jpg : e?.image?.webp;
+  return list?.[list.length - 1]?.url;
 };
 
 export const turn: SceneModule = {
   id: 'turn',
   title: 'Look Behind You',
   layout: 'sticky',
+  // Its first screen lies under the end of chapter 06 (.s-turn margin): take over as that
+  // dissolves, and land a chapter jump just after it has.
+  bounds: { enter: 'top -45%', land: 0.115 },
   available: () => true,
 
   build({ story }) {
     const s = story.turn;
-    const el = section('turn', s.title, 'sticky', [4, 4]);
+    const el = section('turn', s.title, 'sticky', [9, 9]);
     const frontUrl = bestUrl(s.front);
     const leaf = (side: 'l' | 'r') =>
       h('div', { class: `tn-leaf tn-leaf--${side}`, style: frontUrl ? `background-image:url("${frontUrl}")` : null });
@@ -90,28 +52,35 @@ export const turn: SceneModule = {
       { class: 'tn-doorframe', 'aria-hidden': 'true' },
       h('div', { class: 'tn-doorway' }, h('div', { class: 'tn-opening' }), leaf('l'), leaf('r'), h('div', { class: 'tn-spill' })),
     );
+    // Two copies end to end make the loop; the second is only for the eye.
+    const grid = (copy = false) =>
+      h(
+        'div',
+        { class: 'tn-grid', 'aria-hidden': copy ? 'true' : null },
+        s.wall.map((m) => {
+          const im = entry(m.slot)?.image;
+          const shape = m.big ? 'is-big' : im && im.w > im.h ? 'is-wide' : 'is-tall';
+          return h('div', { class: `tn-tile ${shape}` }, picture(m.slot, { alt: copy ? '' : m.alt, sizes: m.big ? '(min-aspect-ratio: 1/1) 82svh, 55svh' : '(min-aspect-ratio: 1/1) 41svh, 28svh', cls: 'cover', plate: '' }));
+        }),
+      );
     el.append(
       h(
         'div',
         { class: 'stage' },
         h(
           'div',
-          { class: 'tn-plates' },
+          { class: 'tn-room' },
           h(
             'div',
-            { class: 'tn-plate tn-front' },
-            picture(s.front, { alt: 'Ahead of you: the doors.', sizes: '100vw', cls: 'cover', plate: '' }),
-            doorway,
-          ),
-          h(
-            'div',
-            { class: 'tn-plate tn-back' },
-            picture(s.back, { alt: 'Behind you: your children in Lekki, walking.', sizes: '100vw', cls: 'cover', plate: '' }),
+            { class: 'tn-turn' },
+            h('div', { class: 'tn-plate tn-front' }, picture(s.front, { alt: 'Ahead of you: the doors.', sizes: '100vw', cls: 'cover', plate: '' }), doorway),
+            h('div', { class: 'tn-wall' }, h('div', { class: 'tn-tilt' }, h('div', { class: 'tn-run' }, grid(), grid(true)))),
+            h('div', { class: 'tn-plate tn-back' }, picture(s.back.slot, { alt: s.back.alt, sizes: '100vw', cls: 'cover', plate: '', focal: s.back.focal })),
           ),
         ),
         h('div', { class: 'tn-dawn', 'aria-hidden': 'true' }),
         h('h2', { id: 'turn-h', class: 'sr-only' }, s.title),
-        h('div', { class: 'tn-cue' }, s.before.map((t, i, a) => h('p', { class: `tn-cue__line ${i === a.length - 1 ? 'tn-cue__look display-l' : 'display-m'}` }, t))),
+        h('div', { class: 'tn-cue' }, s.before.map((t, i, a) => h('p', { class: `tn-cue__line display-l${i === a.length - 1 ? ' tn-cue__look' : ''}` }, t))),
         h(
           'div',
           { class: 'tn-after' },
@@ -124,116 +93,104 @@ export const turn: SceneModule = {
     return el;
   },
 
-  mount({ story }, el) {
-    const s = story.turn;
+  mount(_ctx, el) {
     const q = gsap.utils.selector(el);
-    let turned = false;
-    let tw: gsap.core.Tween | gsap.core.Timeline | null = null;
+    const strip = el.querySelector<HTMLElement>('.tn-turn')!;
+    const run = el.querySelector<HTMLElement>('.tn-run')!;
+    const tilt = el.querySelector<HTMLElement>('.tn-tilt')!;
+    const rm = reduced();
+    warmImages('turn', el);
 
-    // Hand the GL the plates once (front = the doors already open, so the pan starts where the
-    // DOM leaves off). Also on enter / stage-ready, since deep links skip scene:near.
-    let plated = false;
-    const loadPlates = () => {
-      if (plated || !fx.stage) return;
-      const front = bestUrl(s.front);
-      const back = bestUrl(s.back);
-      if (!front || !back) return;
-      plated = true;
-      openDoorsPlate(front)
-        .catch(() => front)
-        .then((open) => fx.stage?.turnPlates({ front: open, walls: bestUrl(s.walls), back }))
-        .catch(() => (plated = false));
-    };
-    bus.on('scene:near', ({ id }) => id === 'turn' && loadPlates());
-    bus.on('scene:enter', ({ id }) => id === 'turn' && loadPlates());
-    bus.on('mode', () => {
-      const r = el.getBoundingClientRect();
-      if (r.top < innerHeight * 2 && r.bottom > -innerHeight) loadPlates();
-    });
-
-    const crowd = crossing(0.04, () => fx.sfx('crowd'));
-
-    const doTurn = (on: boolean) => {
-      turned = on;
-      tw?.kill();
-      el.classList.toggle('is-turned', on);
-      const useGL = !!fx.stage && fx.mode.tier > 0 && !reduced();
-      if (useGL) {
-        const o = { v: on ? 0 : 1 };
-        tw = gsap.to(o, {
-          v: on ? 1 : 0,
-          duration: 1.6,
-          ease: 'power3.inOut',
-          onUpdate: () => {
-            fx.stage?.turn(o.v);
-            // swap the DOM plates while the canvas is opaque (mid-pan)
-            const mid = o.v > 0.5;
-            gsap.set(q('.tn-front'), { autoAlpha: mid ? 0 : 1 });
-            gsap.set(q('.tn-back'), { autoAlpha: mid ? 1 : 0 });
-          },
-        });
-      } else {
-        tw = gsap
-          .timeline()
-          .to(q('.tn-front'), { autoAlpha: on ? 0 : 1, xPercent: on ? -6 : 0, duration: 0.6, ease: 'power2.inOut' }, 0)
-          .fromTo(q('.tn-back'), { xPercent: on ? 6 : 0 }, { autoAlpha: on ? 1 : 0, xPercent: on ? 0 : 6, duration: 0.6, ease: 'power2.inOut' }, 0);
-      }
-      gsap.to(q('.tn-dawn'), { autoAlpha: on ? 1 : 0, duration: 1.6, ease: 'power2.out' });
-      gsap.to(q('.tn-cue'), { autoAlpha: on ? 0 : 1, duration: 0.4 });
-    };
-
-    gsap.set(q('.tn-back, .tn-dawn'), { autoAlpha: 0 });
-    // Before the turn each screen has the frame alone; after it the lines gather, then the scripture.
-    const cue = q('.tn-cue__line');
-    gsap.set([...cue, ...q('.tn-after__line'), ...q('.tn-verse')], { autoAlpha: 0 });
+    /* The words. The first screen is already up when the mosaic above dissolves. */
     const text = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-    cue.forEach((l, i) => {
-      text.fromTo(l, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.03 }, BEFORE[i]);
-      if (i < cue.length - 1) text.to(l, { autoAlpha: 0, y: -16, duration: 0.02 }, BEFORE[i + 1] - 0.015);
+    q('.tn-cue__line').forEach((l, i) => {
+      const [a, b] = BEFORE[i];
+      if (i) text.fromTo(l, { autoAlpha: 0, y: rm ? 0 : 30, scale: rm ? 1 : 0.94 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.02, ease: 'power2.out' }, a);
+      text.to(l, { autoAlpha: 0, y: rm ? 0 : -26, scale: rm ? 1 : 1.05, duration: 0.012, ease: 'power1.in' }, b - 0.012);
     });
-    q('.tn-after__line').forEach((l, i) => text.fromTo(l, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.05 }, AFTER[i]));
-    text.fromTo(q('.tn-verse'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.06 }, VERSE).to({}, { duration: 0.1 }, 0.9);
+    text.fromTo(q('.tn-after'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, AFTER[0] - 0.02);
+    q('.tn-after__line').forEach((l, i) => text.fromTo(l, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.03, ease: 'power2.out' }, AFTER[i]));
+    text.fromTo(q('.tn-verse'), { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.04 }, VERSE).to({}, { duration: 0.01 }, 0.99);
 
-    // The doors part between DOOR_A and DOOR_B (fully open before the turn commits at TURN).
+    /* The doors part, and the camera leans into the light. */
     const doors = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-    if (reduced()) {
-      doors.to(q('.tn-leaf'), { autoAlpha: 0, duration: 1 }, 0).to(q('.tn-spill'), { opacity: 1, duration: 1 }, 0);
-    } else {
+    if (rm) doors.to(q('.tn-leaf'), { autoAlpha: 0, duration: 1 }, 0).to(q('.tn-spill'), { opacity: 1, duration: 1 }, 0);
+    else
       doors
         .to(q('.tn-leaf--l'), { rotationY: -100, duration: 1, ease: 'power2.inOut' }, 0)
         .to(q('.tn-leaf--r'), { rotationY: 100, duration: 1, ease: 'power2.inOut' }, 0)
         .fromTo(q('.tn-leaf'), { filter: 'brightness(1)' }, { filter: 'brightness(0.45)', duration: 0.7, ease: 'power1.in' }, 0)
-        .to(q('.tn-spill'), { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.15);
-    }
-    const creak = crossing(DOOR_A + 0.01, () => fx.sfx('door'));
+        .to(q('.tn-spill'), { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.15)
+        .to(q('.tn-front .cover, .tn-doorway'), { scale: 1.12, duration: 1, ease: 'power1.inOut' }, 0);
 
+    /* The turn: scroll slides the doors away, holds on the wall, then slides the congregation in.
+       The wall swings a few degrees with it, as if DAD stood inside the curve of the room. */
+    let travel = 0, loop = 1, row = 0;
+    const measure = () => {
+      travel = strip.scrollWidth - innerWidth;
+      loop = run.scrollWidth / 2;
+      row = run.clientHeight / getComputedStyle(run.firstElementChild!).gridTemplateRows.split(' ').length;
+    };
+    const ease = gsap.parseEase('sine.inOut');
+    const pan = (p: number) => {
+      const x = (ease(range(p, PAN_A, WALL_A)) + ease(range(p, WALL_B, PAN_B))) / 2;
+      strip.style.transform = `translate3d(${(-x * travel).toFixed(1)}px,0,0)`;
+      if (!rm) tilt.style.transform = `perspective(1400px) rotateY(${(-8 + 16 * range(p, PAN_A, PAN_B)).toFixed(2)}deg) scale(1.1)`;
+    };
+    /* The wall runs by itself for as long as any of it can be seen. */
+    let along = 0, lastY = scrollY, running = false;
+    const move = (_t: number, dt: number) => {
+      const dy = scrollY - lastY;
+      lastY = scrollY;
+      along = gsap.utils.wrap(0, loop, along + (rm ? 0 : (DRIFT * row * Math.min(dt, 100)) / 1000) + gsap.utils.clamp(-90, 90, dy * 0.6));
+      run.style.transform = `translate3d(${(-along).toFixed(1)}px,0,0)`;
+    };
+    const setRunning = (on: boolean) => {
+      if (on === running) return;
+      running = on;
+      lastY = scrollY;
+      if (on) gsap.ticker.add(move);
+      else gsap.ticker.remove(move);
+    };
+    measure();
+    let last = 0;
+    ScrollTrigger.addEventListener('refresh', () => {
+      measure();
+      pan(last);
+    });
+
+    const creak = crossing(DOOR_A + 0.01, () => fx.sfx('door'));
+    const crowd = crossing(PAN_A + 0.02, () => fx.sfx('crowd'));
+    const render = (p: number) => {
+      last = p;
+      text.progress(p);
+      doors.progress(range(p, DOOR_A, DOOR_B));
+      pan(p);
+      setRunning(p > PAN_A && p < PAN_B);
+      gsap.set(q('.tn-dawn'), { autoAlpha: range(p, PAN_A, PAN_B) });
+    };
+    render(0);
     onProgress('turn', (p) => {
-      doors.progress(Math.min(1, Math.max(0, (p - DOOR_A) / (DOOR_B - DOOR_A))));
+      render(p);
       creak(p);
-      if (!turned && p >= TURN) doTurn(true);
-      else if (turned && p < UNTURN) doTurn(false);
-      text.progress(turned ? p : Math.min(p, TURN));
       crowd(p);
       fx.scene('turn', p);
-    });
-    bus.on('nav:jump', ({ to, phase }) => {
-      if (phase === 'end' && to !== 'turn' && turned) {
-        // landed elsewhere: settle without animation
-        tw?.progress(1);
-      }
     });
   },
 
   beats: () => [
-    { scroll: 0.07, dur: 3 },
-    { wait: 1.5 },
     { scroll: 0.13, dur: 3 },
     { wait: 1.5 },
-    { scroll: 0.38, dur: 5 },
-    { wait: 2.4 },
-    { scroll: 0.74, dur: 6 },
+    { scroll: 0.225, dur: 3 },
     { wait: 1.5 },
-    { scroll: 0.92, dur: 4 },
+    { scroll: 0.31, dur: 3 },
+    { wait: 1.5 },
+    { scroll: WALL_A, dur: 6 },
+    { scroll: WALL_B, dur: 14 },
+    { scroll: PAN_B, dur: 5 },
+    { scroll: 0.9, dur: 6 },
+    { wait: 1.5 },
+    { scroll: 0.97, dur: 3 },
     { wait: 3 },
     { scroll: 1, dur: 2 },
   ],

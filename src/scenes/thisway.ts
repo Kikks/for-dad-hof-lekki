@@ -7,7 +7,7 @@ import { sceneP } from '../core/scroll';
 import { h } from '../core/dom';
 import { loop } from '../core/assets';
 import { logoSVG } from '../content/logo';
-import { section, heading, onProgress, crossing, MQ, type SceneModule } from './kit';
+import { section, heading, onProgress, crossing, speak, MQ, type SceneModule } from './kit';
 
 /** Scene progress over which the logo unspools into the gold line (the logo stays put). */
 const UNSPOOL = 0.26;
@@ -68,11 +68,11 @@ export const thisway: SceneModule = {
         tl.to(q('.tw-logo-wrap'), { autoAlpha: 0, duration: 0.06 }, UNSPOOL)
           .from(q('.tw-dad__word'), { yPercent: 40, autoAlpha: 0, scale: 0.92, duration: 0.1, ease: 'power2.out' }, UNSPOOL)
           .to(q('.tw-dad'), { yPercent: -28, scale: 0.62, autoAlpha: 0.55, duration: 0.06, ease: 'power2.inOut' }, LINE_AT[0] - 0.05);
-        lines.forEach((l, i) =>
+        lines.forEach((l, i) => {
+          speak(tl, l, LINE_AT[i], 0.06);
           tl
-            .fromTo(l, { autoAlpha: 0, y: 34, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.05, ease: 'power2.out' }, LINE_AT[i])
-            .to(l, { autoAlpha: 0, y: -26, filter: 'blur(4px)', duration: 0.04, ease: 'power1.in' }, LINE_AT[i] + 0.1),
-        );
+            .to(l, { autoAlpha: 0, y: -26, filter: 'blur(4px)', duration: 0.04, ease: 'power1.in' }, LINE_AT[i] + 0.1);
+        });
         tl.to(q('.tw-dad'), { autoAlpha: 0.2, duration: 0.05 }, SIR_AT - 0.04)
           .from(q('.tw-thisway'), { autoAlpha: 0, y: 30, duration: 0.07, ease: 'power2.out' }, SIR_AT)
           .fromTo(q('.tw-floor'), { scaleY: 0 }, { scaleY: 1, duration: 0.08 }, SIR_AT + 0.04);

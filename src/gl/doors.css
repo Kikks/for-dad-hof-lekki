@@ -58,36 +58,25 @@
   opacity: 0;
 }
 
-/* Cue text: low, on a soft scrim, never over the bare light column. */
+/* Cue text: the middle of the screen, in a pool of shadow that swallows the light between the doors. */
 .s-turn .tn-cue {
   position: absolute;
   z-index: 2;
-  left: 0;
-  right: 0;
-  bottom: calc(9svh + var(--safe-b, 0px));
+  inset: 0;
   display: grid;
-  justify-items: center;
-  gap: var(--s-1, .5rem);
-  padding: 7svh var(--gutter, 1.25rem) 3svh;
+  place-items: center;
+  padding-inline: var(--gutter, 1.25rem);
   text-align: center;
   pointer-events: none;
-}
-.s-turn .tn-cue::before {
-  content: '';
-  position: absolute;
-  inset: -4svh -12% -2svh;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgb(8 10 16 / .86), rgb(8 10 16 / .6) 45%, rgb(8 10 16 / .22) 75%, transparent 100%);
 }
 .s-turn .tn-cue__line {
   grid-area: 1 / 1;
   margin: 0;
-  max-width: 24ch;
+  max-width: 16ch;
+  padding: 4.5rem 3rem;
   text-wrap: balance;
-  color: var(--text-dim, #c9c2b4);
-  text-shadow: 0 1px 2px rgb(8 10 16 / .9), 0 0 24px rgb(8 10 16 / .75);
+  color: #fffaf0;
+  background: radial-gradient(closest-side, rgb(8 10 16 / .94), rgb(8 10 16 / .8) 55%, transparent);
+  text-shadow: 0 1px 2px rgb(8 10 16 / .9), 0 0 28px rgb(8 10 16 / .8);
 }
-.s-turn .tn-cue__look { color: var(--ivory); }
-@media (min-width: 1024px) {
-  .s-turn .tn-cue { bottom: 6svh; }
-}
+.s-turn .tn-cue__look { color: var(--dawn); font-style: italic; }

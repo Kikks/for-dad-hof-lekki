@@ -97,12 +97,17 @@ export const GRADES: Record<SceneId, Entry> = {
     to: { la: 0 },
     range: [0, 0.3],
   },
+  sunday: {
+    from: { lift: [0.02, 0.014, 0.006], shade: 0.08, vig: 0.3, sat: 1.05, sepia: 0, bri: 1.02, lx: 0.5, ly: -0.1, lr: 0.6, lcol: PALETTE.dawn, la: 0.18, dcol: PALETTE.dawn, da: 0.7 },
+  },
   turn: {
-    from: { lift: [0.03, 0.012, 0], shade: 0.32, vig: 0.65, sat: 0.85, sepia: 0.3, bri: 0.95, lx: 0.5, ly: 0.62, lr: 0.5, lcol: PALETTE.dawn, la: 0, rays: 0, da: 0.45 },
-    to: { lift: [0.042, 0.032, 0.018], shade: 0.12, vig: 0.35, sat: 1.05, sepia: 0.1, bri: 1.05, la: 0.6, rays: 0.8, dcol: PALETTE.dawn, da: 0.7 },
+    from: { lift: [0.03, 0.012, 0], shade: 0.1, vig: 0.35, sat: 0.85, sepia: 0.3, bri: 0.95, lx: 0.5, ly: 0.62, lr: 0.5, lcol: PALETTE.dawn, la: 0, rays: 0, da: 0.45 },
+    to: { lift: [0.014, 0.01, 0.005], shade: 0.05, vig: 0.3, sat: 1.05, sepia: 0.05, bri: 1.05, la: 0.25, rays: 0.4, dcol: PALETTE.dawn, da: 0.7 },
   },
   prayer: {
-    from: { lift: [0.006, 0.006, 0.008], shade: 0.38, vig: 0.75, sat: 0, sepia: 0, bri: 0.85, la: 0, rays: 0, dcol: [0.85, 0.85, 0.86], da: 0.3 },
+    from: { lift: [0.006, 0.006, 0.008], shade: 0.38, vig: 0.75, sat: 0.1, sepia: 0, bri: 0.8, lx: 0.5, ly: 0.42, lr: 0.6, lcol: PALETTE.gold, la: 0, rays: 0, dcol: [0.85, 0.85, 0.86], da: 0.3 },
+    // The room warms as the flame grows.
+    to: { lift: [0.05, 0.03, 0.01], shade: 0.08, vig: 0.35, sat: 0.95, bri: 1.1, la: 0.75, dcol: PALETTE.dawn, da: 0.8 },
   },
   heritage: {
     from: { lift: [0.045, 0.032, 0.014], shade: 0.1, vig: 0.35, sat: 1, sepia: 0.1, bri: 1.05, lx: 0.5, ly: 0.4, lr: 0.5, lcol: PALETTE.dawn, la: 0.08, rays: 0, dcol: PALETTE.dawn, da: 0.6 },

@@ -39,7 +39,7 @@ const CSS = `
 .mp--youtube .mp__stage{container-type:size}
 /* The YouTube poster is a 2:3 crop; in a landscape frame show it whole over a blurred fill. */
 @container (min-aspect-ratio: 1/1){.mp--youtube .mp__poster{object-fit:contain}.mp--youtube .mp__blur{display:block}}
-.mp__bar{display:flex;align-items:center;gap:.75rem;padding:.6rem 0 0}
+.mp__bar{display:flex;align-items:center;gap:.75rem;padding:.6rem var(--mp-gutter,0) 0}
 .mp--audio .mp__bar{padding:.4rem .9rem .4rem .4rem;border:1px solid color-mix(in srgb,var(--gold,#e6b56a) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--ink,#0a1322) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);width:max-content;max-width:100%}
 .mp__btn{appearance:none;border:0;background:none;color:inherit;cursor:pointer;display:inline-grid;place-items:center;min-width:48px;min-height:48px;padding:0;border-radius:999px;font:inherit}
 .mp__btn svg{width:22px;height:22px}
@@ -357,6 +357,7 @@ class Player implements PlayerHandle {
     on('play', () => this.onPlay());
     on('pause', () => this.onPause());
     on('ended', () => this.onEnded());
+    on('error', () => this.onPause());
     on('timeupdate', () => this.drawProgress());
     // iPhone native fullscreen hides our overlay: show the native track meanwhile.
     on('webkitbeginfullscreen' as keyof HTMLMediaElementEventMap, () => {

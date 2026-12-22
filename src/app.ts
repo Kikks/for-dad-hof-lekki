@@ -1,5 +1,5 @@
 /**
- * The experience. Loaded at boot and mounted behind the gate (This Way is the gate's backdrop);
+ * The experience. Loaded at boot and mounted behind the gate while its letter is read;
  * entered by the gate tap.
  * Builds every available scene, wires scroll + chrome + director, then layers in the
  * optional modules (gold line, WebGL stage, audio engine) without ever blocking on them.
@@ -8,7 +8,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { bus, type Mode, type SceneId, type Tier } from './core/bus';
 import { fx } from './core/fx';
-import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP, stopScroll, startScroll } from './core/scroll';
+import { initScroll, registerScene, jumpTo, refresh, hasScene, currentScene, sceneP, stopScroll, startScroll, holdScroll } from './core/scroll';
 import { initLoops } from './core/assets';
 import { mountChrome } from './core/chrome';
 import { createDirector, type Director } from './core/director';
@@ -96,8 +96,12 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
   }
   for (const { id, el } of built) {
     const section = el.tagName === 'SECTION' ? el : el.querySelector<HTMLElement>('section.scene')!;
-    registerScene(id, section, SCENES.find((s) => s.id === id)!.layout);
+    const s = SCENES.find((x) => x.id === id)!;
+    registerScene(id, section, s.layout, s.bounds);
   }
+  // Laid out before anything mounts: GSAP freezes percentages into pixels (and shuffles nodes about)
+  // when it has to measure something inside a hidden parent.
+  host.hidden = false;
   for (const { id, el } of built) {
     try {
       SCENES.find((s) => s.id === id)!.mount(ctx, el);
@@ -105,7 +109,6 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
       console.error(`[app] scene ${id} failed to mount`, e);
     }
   }
-  host.hidden = false;
   refresh();
 
   /* 2. chrome + director */
@@ -119,7 +122,10 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
     bus.emit('sound', { on });
     bus.emit('mode', fx.mode);
   };
-  const toArchive = () => openArchive(story);
+  const toArchive = () => {
+    fx.pauseAll();
+    openArchive(story);
+  };
   mountChrome({ scenes: SCENES, onSound: setSound, onArchive: toArchive, director: () => director });
   director = createDirector(SCENES, ctx);
   html.classList.add('is-in');
@@ -188,6 +194,7 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
     film: () => ['hidden', null],
     witnesses: () => ['hidden', null],
     kids: () => ['hidden', null],
+    sunday: () => ['hidden', null],
     turn: () => ['hidden', null],
     prayer: () => ['hidden', null],
     heritage: () => ['rewrite', q1('.he-logo')],
@@ -208,9 +215,21 @@ async function mountOnce(o: { prefs: Prefs; primeAudio: () => AudioContext | nul
     if (kind !== 'video') return; // voice notes, the song and the prayer have no frame to cross
     playing.add(id);
     fx.goldline?.setMode('hidden', null);
+    holdScroll(true, nudge);
   });
+  // Leaving the chapter by the menu ends its film first.
+  bus.on('nav:jump', ({ phase }) => phase === 'start' && fx.pauseAll());
+  // Trying to scroll while a film holds the page: its pause button pulses.
+  let nudged = 0;
+  const nudge = () => {
+    const btn = document.querySelector<HTMLElement>('.mp.is-playing .mp__play');
+    if (!btn || performance.now() - nudged < 900) return;
+    nudged = performance.now();
+    btn.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)', boxShadow: '0 0 0 14px rgb(230 181 106 / .25)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
+  };
   const stopped = ({ id }: { id: string }) => {
     if (!playing.delete(id) || playing.size) return;
+    holdScroll(false);
     applyRoute(currentScene() ?? 'thisway');
   };
   bus.on('media:pause', stopped);

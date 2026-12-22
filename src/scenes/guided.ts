@@ -8,10 +8,11 @@ import { gsap } from 'gsap';
 import { h } from '../core/dom';
 import { fx } from '../core/fx';
 import { playable } from '../core/assets';
+import { sceneP, scrollToY, yFor } from '../core/scroll';
 import type { PlayerHandle } from '../core/contracts';
 import type { SceneId } from '../core/bus';
 import type { FilmChapter } from '../content/types';
-import { heading, onProgress, MQ, type Ctx } from './kit';
+import { heading, onProgress, onMedia, speak, MQ, type Ctx } from './kit';
 
 export interface Guided {
   /** Title, lines and the film, stacked in one grid cell (scenes add their own layers). */
@@ -58,8 +59,19 @@ export interface GuidedTimes {
   extra?: (tl: gsap.core.Timeline, rm: boolean) => void;
 }
 
+/** Scene progress by which the film is square on and its words are up. */
+const settled = (t: GuidedTimes) => Math.min(1, t.film + 0.24);
+
 /** Scroll-scrubbed: the title holds, steps aside, each line has the screen alone, the film rises. */
 export function mountGuided({ mm }: Ctx, id: SceneId, el: HTMLElement, t: GuidedTimes) {
+  // The page holds still while the film plays, so bring the film square on first.
+  const mediaId = el.querySelector<HTMLElement>('[data-media-id]')?.dataset.mediaId;
+  if (mediaId)
+    onMedia(mediaId, {
+      play: () => {
+        if (sceneP(id) < settled(t)) void scrollToY(yFor(id, settled(t)), { duration: 0.7 });
+      },
+    });
   const q = gsap.utils.selector(el);
   mm.add({ motion: MQ.motion, rm: MQ.rm }, (cond) => {
     const { rm } = cond.conditions as { rm: boolean };
@@ -72,13 +84,14 @@ export function mountGuided({ mm }: Ctx, id: SceneId, el: HTMLElement, t: Guided
     lines.forEach((l, i) => {
       const at = a + i * slot;
       if (rm) tl.to(l, { autoAlpha: 1, duration: 0.02 }, at).to(l, { autoAlpha: 0, duration: 0.02 }, at + slot * 0.8);
-      else
-        tl.fromTo(l, { autoAlpha: 0, y: 36, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: slot * 0.32, ease: 'power2.out' }, at)
-          .to(l, { autoAlpha: 0, y: -30, filter: 'blur(6px)', duration: slot * 0.24, ease: 'power1.in' }, at + slot * 0.74);
+      else {
+        speak(tl, l, at, slot * 0.42);
+        tl.to(l, { autoAlpha: 0, y: -30, scale: 1.08, filter: 'blur(6px)', duration: slot * 0.22, ease: 'power1.in' }, at + slot * 0.76);
+      }
     });
     if (rm) tl.from(q('.gf-film'), { autoAlpha: 0, duration: 0.05 }, t.film);
     else
-      tl.from(q('.gf-film'), { autoAlpha: 0, y: 60, scale: 0.88, duration: 0.12, ease: 'power2.out' }, t.film)
+      tl.from(q('.gf-film'), { autoAlpha: 0, y: () => innerHeight * 0.3, scale: 0.72, rotationX: 38, transformPerspective: 1000, duration: 0.13, ease: 'power2.out' }, t.film)
         .from(q('.gf-film__label'), { autoAlpha: 0, y: 12, duration: 0.05 }, t.film + 0.06);
     tl.from(q('.gf-after p'), { autoAlpha: 0, y: 16, duration: 0.05, stagger: 0.04 }, t.film + 0.12).to({}, { duration: 0.01 }, 1);
     if (q('.gf-glow').length) tl.from(q('.gf-glow'), { autoAlpha: 0, duration: 0.15 }, t.glow ?? t.film - 0.05);

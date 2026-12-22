@@ -1,7 +1,8 @@
 /**
  * Video sources. A film is an HLS playlist (small segments, so a long film streams instead of
  * downloading whole); Safari and iOS play it natively, every other browser through hls.js,
- * which is only fetched the first time a film is near. Plain files go straight into src.
+ * which is only fetched the first time a film is near. The playlist offers 720p, 480p and 360p:
+ * both start light, measure the connection and move up or down as the film plays. Plain files go straight into src.
  */
 import type Hls from 'hls.js';
 
@@ -16,8 +17,12 @@ export interface Source {
   detach(): void;
 }
 
+// Recent Chrome says it plays HLS too, but it holds on to 720p when the signal drops, so only
+// Apple's own player is trusted with the playlist.
+const nativeHls = (v: HTMLVideoElement) => navigator.vendor.startsWith('Apple') && !!v.canPlayType('application/vnd.apple.mpegurl');
+
 export function setSource(v: HTMLVideoElement, url: string): Source {
-  if (!url.endsWith('.m3u8') || v.canPlayType('application/vnd.apple.mpegurl')) {
+  if (!url.endsWith('.m3u8') || nativeHls(v)) {
     v.src = url;
     return { ready: true, whenReady: Promise.resolve(), detach: () => {} };
   }

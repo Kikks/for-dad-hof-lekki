@@ -8,6 +8,7 @@ import { h } from './dom';
 import { entry, picture } from './assets';
 import { getLenis } from './scroll';
 import { setSource } from '../media/stream';
+import { sundayPhotos } from '../media/photos.generated';
 
 let root: HTMLElement | null = null;
 
@@ -86,6 +87,14 @@ function render(s: Story) {
     film(s.film),
     film(s.amen),
     film(s.kids),
+    h(
+      'section',
+      { class: 'ar-group' },
+      h('p', { class: 'caps-s' }, s.sunday.eyebrow),
+      h('h2', { class: 'display-m' }, s.sunday.title),
+      text(s.sunday.opening),
+      h('ul', { class: 'ar-photos', role: 'list' }, sundayPhotos.map((slot, i) => h('li', null, picture(slot, { alt: `Sunday at DAD’s birthday backdrop, photo ${i + 1}`, sizes: '(min-width: 800px) 20vw, 45vw' })))),
+    ),
     h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.turn.title), text([...s.turn.before, ...s.turn.after]), h('blockquote', { class: 'body-l' }, h('p', null, `“${s.turn.verse.text}”`), h('cite', null, s.turn.verse.ref))),
     h('section', { class: 'ar-group' }, h('h2', { class: 'display-m' }, s.prayer.title), text(s.prayer.intro), text([...s.prayer.lines, s.prayer.amen])),
     h(

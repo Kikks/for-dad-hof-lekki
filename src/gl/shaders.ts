@@ -226,7 +226,7 @@ void main() {
   const vec3 DAWN = vec3(0.969, 0.851, 0.659);
 
   if (uFlameA > 0.001) {
-    float sz = uFlameSize * (1.0 + 0.25 * uBoost);
+    float sz = uFlameSize;
     vec2 p = (px - uFlamePos) / sz;     // y down; flame tip is -y
     p.y = -p.y;                          // y up from here
     float t = uTime;
@@ -239,8 +239,8 @@ void main() {
     float heat = body * (1.1 - 0.55 * clamp(y, 0.0, 1.0));
     vec3 col = mix(EMBER, GOLD, smoothstep(0.15, 0.55, heat));
     col = mix(col, DAWN, smoothstep(0.55, 0.95, heat));
-    float glow = exp(-length(p * vec2(1.6, 1.0)) * 2.4) * (0.22 + 0.18 * uBoost);
-    S += (col * body * 1.15 + vec3(1.0, 0.42, 0.18) * glow * 0.55 + GOLD * glow * 0.45) * uFlameA;
+    float glow = exp(-length(p * vec2(1.6, 1.0)) * (2.4 - 1.1 * uBoost)) * (0.16 + 0.34 * uBoost);
+    S += (col * body * (0.85 + 0.45 * uBoost) + vec3(1.0, 0.42, 0.18) * glow * 0.55 + GOLD * glow * 0.45) * uFlameA;
   }
 
   if (uRingA > 0.001) {
@@ -266,68 +266,4 @@ void main() {
   }
 
   gl_FragColor = premul(S, 0.0);
-}`;
-
-/** The Turn: cylindrical whip-pan between two plates with velocity blur. */
-export const TURN_FRAG = /* glsl */ `
-precision highp float;
-varying vec2 vUv;
-uniform vec2 uRes;
-uniform sampler2D uFront;
-uniform sampler2D uBack;
-uniform sampler2D uWalls;
-uniform vec2 uFrontS;   // cover-fit scale
-uniform vec2 uBackS;
-uniform float uHasWalls;
-uniform float uTheta;
-uniform float uFov;
-uniform float uBlur;    // radians spread
-uniform float uRoll;
-uniform float uZoom;
-uniform float uKiss;
-uniform float uAlpha;
-const float PI = 3.14159265;
-vec3 plate(sampler2D tex, vec2 s, float u, float v) {
-  vec2 uv = (vec2(u, v) - 0.5) * s + 0.5;
-  return texture2D(tex, vec2(uv.x, 1.0 - uv.y)).rgb;
-}
-vec3 sampleAt(float ang, float v) {
-  float a = mod(ang + PI, 2.0 * PI) - PI;  // 0 = front
-  float hf = uFov * 0.5;
-  if (abs(a) < hf) return plate(uFront, uFrontS, a / uFov + 0.5, v);
-  float b = a > 0.0 ? a - PI : a + PI;
-  if (abs(b) < hf) return plate(uBack, uBackS, b / uFov + 0.5, v);
-  float x = (a > 0.0 ? a - hf : -a - hf) / uFov;          // plate widths travelled into the wall
-  float span = (PI - 2.0 * hf) / uFov;
-  vec3 c;
-  if (uHasWalls > 0.5) {
-    float w = x / span;
-    float wu = a > 0.0 ? w * 0.5 : 1.0 - w * 0.5;
-    c = texture2D(uWalls, vec2(wu, 1.0 - v)).rgb;
-  } else {
-    float m = abs(fract(x * 0.5) * 2.0 - 1.0);            // mirror repeat
-    float u = a > 0.0 ? 1.0 - m : m;
-    c = plate(uFront, uFrontS, u, v) * 0.55;
-  }
-  return c * 0.72;
-}
-void main() {
-  float aspect = uRes.x / uRes.y;
-  vec2 c = vUv - 0.5;
-  c.x *= aspect;
-  float cs = cos(uRoll), sn = sin(uRoll);
-  c = mat2(cs, -sn, sn, cs) * c / uZoom;
-  c.x /= aspect;
-  vec2 uv = c + 0.5;
-  float ang = uTheta + (uv.x - 0.5) * uFov;
-  vec3 col = vec3(0.0);
-  for (int i = 0; i < 10; i++) {
-    float o = (float(i) / 9.0 - 0.5) * uBlur;
-    col += sampleAt(ang + o, clamp(uv.y, 0.0, 1.0));
-  }
-  col /= 10.0;
-  float sun = exp(-length((vUv - vec2(0.5, 0.62)) * vec2(1.0, 1.4)) * 3.0);
-  col += uKiss * vec3(0.97, 0.85, 0.66) * sun;
-  col = min(col, vec3(1.0));
-  gl_FragColor = vec4(col * uAlpha, uAlpha);
 }`;

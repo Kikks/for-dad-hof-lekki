@@ -93,16 +93,10 @@ export interface Stage {
   readonly tier: Tier;
   /** A mote flies from (x,y) CSS px into the light pool. */
   gather(x: number, y: number): void;
-  /** Prayer convergence 0..1; with ring, opens into the ring rect then hands off. */
+  /** Prayer convergence 0..1: lit by .6, then it grows and brightens to 1; with ring, opens into the ring rect then hands off. */
   flame(p: number, opts?: { ring?: DOMRect }): void;
   /** Song-reactive dust (0..1). */
   setAudioLevel(v: number): void;
-  /** Preload plates for the Turn (call on scene:near 'turn'). */
-  turnPlates(plates: { front: string; walls?: string; back: string | HTMLVideoElement }): Promise<void>;
-  /** Run/scrub the whip-pan; 0 = facing doors, 1 = turned. */
-  turn(p: number): void;
-  /** True while the stage is drawing an opaque frame (Turn) — DOM should stay put. */
-  readonly opaque: boolean;
   dispose(): void;
 }
 

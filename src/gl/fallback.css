@@ -49,12 +49,16 @@ html[data-scene='film'] { --g-sat: 1; --g-sepia: 0; --g-bright: 1; --g-leak-x: 5
 html[data-scene='father'] { --g-sat: .8; --g-sepia: .2; --g-bright: .95; --g-leak-x: 12%; --g-leak-y: 72%; --g-leak-rgb: 196 106 53; --g-leak-a: .1; --g-leak-r: 42%; --g-vig: .6; --g-lift: rgb(196 106 53 / .05); }
 html[data-scene='song'] { --g-sat: calc(.8 + .15 * var(--g-p)); --g-sepia: .15; --g-bright: 1; --g-leak-x: 50%; --g-leak-y: -20%; --g-leak-a: .12; --g-leak-r: 65%; --g-vig: .5; --g-lift: rgb(230 181 106 / .05); }
 html[data-scene='table'] { --g-sat: .85; --g-sepia: .3; --g-bright: .95; --g-leak-x: 50%; --g-leak-y: 55%; --g-leak-rgb: 196 106 53; --g-leak-a: .14; --g-leak-r: 35%; --g-vig: .72; --g-lift: rgb(196 106 53 / .06); }
+html[data-scene='sunday'] { --g-sat: 1.05; --g-bright: 1.02; --g-leak-x: 50%; --g-leak-y: -10%; --g-leak-rgb: 247 217 168; --g-leak-a: .1; --g-leak-r: 60%; --g-vig: .25; --g-lift: rgb(247 217 168 / .03); }
 html[data-scene='turn'] {
   --g-sat: calc(.85 + .2 * var(--g-p)); --g-sepia: calc(.3 - .2 * var(--g-p)); --g-bright: calc(.95 + .1 * var(--g-p));
   --g-leak-x: 50%; --g-leak-y: 62%; --g-leak-rgb: 247 217 168; --g-leak-a: calc(.28 * var(--g-p)); --g-leak-r: 55%;
-  --g-vig: calc(.65 - .3 * var(--g-p)); --g-lift: rgb(247 217 168 / .05);
+  --g-vig: calc(.35 - .1 * var(--g-p)); --g-lift: rgb(247 217 168 / .05);
 }
-html[data-scene='prayer'] { --g-sat: 0; --g-sepia: 0; --g-bright: .85; --g-leak-a: 0; --g-vig: .75; --g-lift: rgb(10 19 34 / .22); }
+html[data-scene='prayer'] {
+  --g-sat: calc(.1 + .85 * var(--g-p)); --g-sepia: 0; --g-bright: calc(.8 + .3 * var(--g-p));
+  --g-leak-x: 50%; --g-leak-y: 42%; --g-leak-a: calc(.3 * var(--g-p)); --g-leak-r: 60%; --g-vig: calc(.75 - .4 * var(--g-p)); --g-lift: rgb(10 19 34 / calc(.22 - .2 * var(--g-p)));
+}
 html[data-scene='heritage'] { --g-sun: min(1, var(--g-p) / .4); --g-sat: 1; --g-sepia: .1; --g-bright: 1.05; --g-leak-x: 50%; --g-leak-y: 40%; --g-leak-rgb: 247 217 168; --g-leak-a: .22; --g-leak-r: 55%; --g-vig: .35; --g-lift: rgb(247 217 168 / .06); }
 
 /* ───────────── tier 0: CSS overlay (vignette, leak, lift, rim, grain) ───────────── */

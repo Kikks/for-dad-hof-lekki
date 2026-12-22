@@ -3,7 +3,7 @@ import type { gsap as GSAP } from 'gsap';
 import type { PlayerHandle } from '../core/contracts';
 import type { SceneId } from '../core/bus';
 import { bus } from '../core/bus';
-import type { SceneLayout } from '../core/scroll';
+import type { SceneBounds, SceneLayout } from '../core/scroll';
 import type { Story } from '../content/types';
 import { h } from '../core/dom';
 
@@ -25,6 +25,8 @@ export interface SceneModule {
   id: SceneId;
   title: string;
   layout: SceneLayout;
+  /** Where the scene takes over, when it overlaps a neighbour. */
+  bounds?: SceneBounds;
   /** False → not built, absent from the chapters list and the director. */
   available(s: Story): boolean;
   build(ctx: Ctx): HTMLElement;
@@ -92,10 +94,38 @@ export function crossing(at: number, fn: () => void, rearm = at - 0.08) {
   };
 }
 
+/** Photographs that wait off to the side load as the scene comes near, not when they slide in. */
+export function warmImages(id: SceneId, root: Element) {
+  const off = bus.on('scene:near', (e) => {
+    if (e.id !== id) return;
+    off();
+    root.querySelectorAll('img').forEach((i) => (i.loading = 'eager'));
+  });
+}
+
 /** Progress subscription for one scene. */
 export function onProgress(id: SceneId, fn: (p: number) => void) {
   return bus.on('scene:progress', (e) => e.id === id && fn(e.p));
 }
+
+/** Wrap each word of a line so it can arrive on its own (plain spans: read aloud as before). */
+function wordsOf(line: HTMLElement): HTMLElement[] {
+  if (!line.querySelector('.w')) line.replaceChildren(...(line.textContent ?? '').split(/(\s+)/).map((t) => (/\S/.test(t) ? h('span', { class: 'w' }, t) : t)));
+  return Array.from(line.querySelectorAll<HTMLElement>('.w'));
+}
+
+/** A line spoken by the scroll: word after word swings up into place, from `at` over `dur`. */
+export function speak(tl: gsap.core.Timeline, line: Element, at: number, dur: number) {
+  tl.fromTo(line, { autoAlpha: 0 }, { autoAlpha: 1, duration: dur * 0.1 }, at).fromTo(
+    wordsOf(line as HTMLElement),
+    { opacity: 0, yPercent: 70, rotationX: -70, transformPerspective: 500 },
+    { opacity: 1, yPercent: 0, rotationX: 0, duration: dur * 0.45, ease: 'power2.out', stagger: { amount: dur * 0.55 } },
+    at,
+  );
+}
+
+/** Small gold and dawn flecks drifting up behind the words (CSS: .flecks). */
+export const flecks = (n = 28) => h('div', { class: 'flecks', 'aria-hidden': 'true' }, Array.from({ length: n }, (_, i) => h('i', { style: `--i:${i}` })));
 
 /** Subscribe to one player's lifecycle by id (E3's element is only borrowed at play time). */
 export function onMedia(id: string, h: { play?: () => void; pause?: () => void; end?: () => void }) {

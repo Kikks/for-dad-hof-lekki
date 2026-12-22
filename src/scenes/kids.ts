@@ -2,7 +2,7 @@
 import { h } from '../core/dom';
 import { playable } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
-import { section, type SceneModule } from './kit';
+import { section, flecks, type SceneModule } from './kit';
 import { guidedFilm, mountGuided } from './guided';
 
 let player: PlayerHandle | null = null;
@@ -18,9 +18,7 @@ export const kids: SceneModule = {
     const el = section('kids', s.title, 'sticky', [3, 3]);
     const g = guidedFilm('kids', s, 'kids:film');
     player = g.player;
-    // Confetti of light: small gold and dawn flecks drifting up behind the words.
-    const flecks = h('div', { class: 'kd-flecks', 'aria-hidden': 'true' }, Array.from({ length: 28 }, (_, i) => h('i', { style: `--i:${i}` })));
-    el.append(h('div', { class: 'stage' }, flecks, g.root));
+    el.append(h('div', { class: 'stage' }, flecks(), g.root));
     return el;
   },
 

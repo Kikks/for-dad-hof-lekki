@@ -43,6 +43,8 @@ function blessOne(el: HTMLMediaElement) {
     const p = el.play();
     blessed.add(el);
     const done = () => {
+      // Settles after the tap: by then the element may already carry the song or a film.
+      if (el.src !== silentUrl) return;
       el.pause();
       el.removeAttribute('src');
       el.load();

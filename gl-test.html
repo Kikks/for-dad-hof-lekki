@@ -97,15 +97,10 @@
         await wait(100);
         stage?.flame(1, { ring: document.getElementById('logo2').getBoundingClientRect() });
         line.rewrite(Number(q.get('p') ?? 0.5));
-      } else if (shot === 'turn') {
-        setScene('turn', 0.5);
-        await stage?.turnPlates({ front: '/media-src/dad/hof_Image-3-1.jpg', back: '/media-src/dad/hof_DAD-Hero-Image.jpg' });
-        const tp = Number(q.get('p') ?? 0.5);
-        for (let i = 0; i <= 20; i++) { stage?.turn((tp * i) / 20); await wait(30); }
       }
       await wait(1500);
       const U = window.__glu; if (U) console.log('[gl-test] flame', JSON.stringify({fa:U.flameU.uFlameA.value, ra:U.flameU.uRingA.value, rr:U.flameU.uRingR.value, rp:U.flameU.uRingPos.value, sa:U.flameU.uSunA.value, sp:U.flameU.uSunPos.value}));
-      log('done', 'errors:', errors.length, errors.join(' | '), 'opaque', stage?.opaque, 'tier', stage?.tier);
+      log('done', 'errors:', errors.length, errors.join(' | '), 'tier', stage?.tier);
       document.title = errors.length ? 'ERR' : 'DONE';
     </script>
   </body>
