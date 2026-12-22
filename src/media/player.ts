@@ -380,6 +380,7 @@ class Player implements PlayerHandle {
   }
 
   async play(): Promise<void> {
+    bus.emit('media:ask', { id: this.o.id });
     if (this.destroyed) return;
     // Inside a tap: make sure Web Audio is awake for ducking/routing.
     const ctx = getContext();

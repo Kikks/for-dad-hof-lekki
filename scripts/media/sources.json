@@ -11,7 +11,7 @@
   },
   "slots": [
 
-    { "slot": "thisway.sky", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1925/1925-720.mp4", "license": "mixkit", "credit": "Mixkit: Waves reaching the shore", "loop": { "start": 2, "len": 10, "xf": 1.5 }, "portrait": true },
+    { "slot": "thisway.sky", "kind": "video", "status": "placeholder", "src": "https://assets.mixkit.co/videos/1925/1925-720.mp4", "license": "mixkit", "credit": "Mixkit: Waves reaching the shore", "crf": 33, "loop": { "start": 2, "len": 10, "xf": 1.5 }, "portrait": true },
     { "slot": "thisway.ambience", "kind": "audio", "role": "ambience", "status": "placeholder", "layers": [
         { "src": "https://assets.mixkit.co/active_storage/sfx/1196/1196-preview.mp3", "gain": 0, "credit": "Mixkit: Sea waves loop" },
         { "src": "https://assets.mixkit.co/active_storage/sfx/2427/2427-preview.mp3", "gain": -8, "credit": "Mixkit: Breeze through the trees" } ],

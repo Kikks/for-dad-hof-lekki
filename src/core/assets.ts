@@ -4,6 +4,8 @@
  */
 import type { MediaEntry, ImageAsset } from './contracts';
 import { resolve } from '../media/final';
+import { thumbs } from '../media/photos.generated';
+import { photosIn } from './ahead';
 import { bus, SCENE_ORDER, type SceneId } from './bus';
 import { h } from './dom';
 
@@ -69,6 +71,8 @@ export interface PictureOpts {
   plate?: string;
   /** Focal point [x, y] in 0..1, applied as object-position so crops keep the subject. */
   focal?: [number, number];
+  /** A smaller file already at hand, shown until this one lands. */
+  under?: string;
 }
 
 /** An image (or a video's poster) for a slot; a soft plate if nothing exists yet. */
@@ -85,6 +89,9 @@ export function picture(slot: string | undefined, o: PictureOpts = {}): HTMLElem
     const pic = pictureFromAsset(e.image, alt, sizes, !!o.eager, cls);
     pic.dataset.status = e.status;
     pic.style.setProperty('aspect-ratio', `${e.image.w} / ${e.image.h}`);
+    // On the <img> itself, so the blur takes the same crop and the same light as the photo.
+    const under = [o.under, thumbs[slot!]].filter(Boolean).map((u) => `url("${u}")`);
+    if (under.length) pic.querySelector('img')!.style.backgroundImage = under.join(', ');
     return focus(pic);
   }
   const poster = e?.video?.poster ?? e?.youtube?.poster;
@@ -140,11 +147,14 @@ export function loop(slot: string, scene: SceneId, cls = 'loop'): HTMLElement {
 
 const idx = (id: SceneId) => SCENE_ORDER.indexOf(id);
 
-function load(l: Loop) {
+/** Photos first: until they are in, a video's poster stands for it. */
+async function load(l: Loop) {
   if (l.loaded || saveData) return;
+  l.loaded = true;
+  await photosIn;
+  if (!l.loaded || l.el.getAttribute('src')) return;
   l.el.src = l.src;
   l.el.preload = 'auto';
-  l.loaded = true;
 }
 function unload(l: Loop) {
   if (!l.loaded) return;
@@ -157,13 +167,16 @@ function unload(l: Loop) {
 export function initLoops(opts: { saveData: boolean }): void {
   saveData = opts.saveData;
   bus.on('scene:near', ({ id }) => loops.filter((l) => l.scene === id).forEach(load));
+  let here: SceneId | null = null;
   bus.on('scene:enter', ({ id }) => {
+    here = id;
     const i = idx(id);
     for (const l of loops) {
       const d = Math.abs(idx(l.scene) - i);
       if (l.scene === id) {
-        load(l);
-        l.el.play().catch(() => {});
+        void load(l).then(() => {
+          if (here === id) l.el.play().catch(() => {});
+        });
       } else if (d > 2) unload(l);
       else l.el.pause();
     }

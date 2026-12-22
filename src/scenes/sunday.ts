@@ -8,9 +8,15 @@ import { gsap } from 'gsap';
 import { fx } from '../core/fx';
 import { h, icon, clamp } from '../core/dom';
 import { entry, picture } from '../core/assets';
+import { ahead } from '../core/ahead';
 import { startScroll, stopScroll } from '../core/scroll';
 import { sundayPhotos } from '../media/photos.generated';
-import { section, heading, onProgress, reduced, speak, warmImages, MQ, type SceneModule } from './kit';
+import { section, heading, onProgress, reduced, speak, MQ, type SceneModule } from './kit';
+
+/** The carousel's photo. A phone asks for two pixels per point, not three: half the file, and it still looks sharp. */
+const card = (i: number) => picture(PHOTOS[i], { alt: '', sizes: '(min-width: 1024px) 440px, (min-width: 768px) 82vw, 49vw', eager: true });
+/** The file each card was given, once it is in: the full view shows it while the larger one loads. */
+const inHand: string[] = [];
 
 /** Scene progress: title, the two lines, the gallery, the mosaic, then it dissolves. */
 const LINES = 0.12, GALLERY = 0.3, MOSAIC = 0.6, FADE = 0.88;
@@ -88,7 +94,7 @@ const keepAround = (items: HTMLElement[], make: (i: number) => HTMLElement) => {
 /** The full view: a dialog with its own sideways scroller, so a swipe moves between photos. */
 function viewer(onClose: (i: number) => void) {
   const items = PHOTOS.map(() => h('figure', { class: 'sv-item' }));
-  const keep = keepAround(items, (i) => picture(PHOTOS[i], { alt: alt(i), sizes: '100vw', eager: true }));
+  const keep = keepAround(items, (i) => picture(PHOTOS[i], { alt: alt(i), sizes: '100vw', eager: true, under: inHand[i] }));
   const track = h('div', { class: 'sv-track', tabindex: '0' }, items);
   const count = h('p', { class: 'sv-count caps-s', 'aria-live': 'polite' });
   const btn = (cls: string, label: string, html: string) => h('button', { type: 'button', class: `icon-btn ${cls}`, 'aria-label': label, html });
@@ -167,9 +173,19 @@ export const sunday: SceneModule = {
     const cards = q('.sd-card') as HTMLElement[];
     const open = viewer((i) => centre(track, i, true));
 
-    const keep = keepAround(cards, (i) => picture(PHOTOS[i], { alt: '', sizes: '(min-width: 1024px) 440px, 82vw', eager: true }));
-
-    warmImages('sunday', el.querySelector('.sd-mosaic')!);
+    const keep = keepAround(cards, card);
+    // The first cards come with the chapter's other photos, the rest of the carousel after them.
+    PHOTOS.forEach((_, i) =>
+      ahead(
+        'sunday',
+        () => {
+          const img = card(i).querySelector('img')!;
+          img.addEventListener('load', () => (inHand[i] = img.currentSrc), { once: true });
+          return img;
+        },
+        i >= 8,
+      ),
+    );
 
     track.addEventListener('click', (e) => {
       const card = (e.target as Element).closest<HTMLElement>('.sd-card');

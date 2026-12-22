@@ -94,15 +94,6 @@ export function crossing(at: number, fn: () => void, rearm = at - 0.08) {
   };
 }
 
-/** Photographs that wait off to the side load as the scene comes near, not when they slide in. */
-export function warmImages(id: SceneId, root: Element) {
-  const off = bus.on('scene:near', (e) => {
-    if (e.id !== id) return;
-    off();
-    root.querySelectorAll('img').forEach((i) => (i.loading = 'eager'));
-  });
-}
-
 /** Progress subscription for one scene. */
 export function onProgress(id: SceneId, fn: (p: number) => void) {
   return bus.on('scene:progress', (e) => e.id === id && fn(e.p));

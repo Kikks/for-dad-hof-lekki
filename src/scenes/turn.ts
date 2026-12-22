@@ -13,7 +13,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { fx } from '../core/fx';
 import { h, range } from '../core/dom';
 import { picture, entry } from '../core/assets';
-import { section, verse, onProgress, crossing, reduced, warmImages, type SceneModule } from './kit';
+import { section, verse, onProgress, crossing, reduced, type SceneModule } from './kit';
 import '../gl/doors.css';
 
 /** Scene progress: [in, out] of each screen before, the doors, the sideways pass, the lines after. */
@@ -100,7 +100,6 @@ export const turn: SceneModule = {
     const run = el.querySelector<HTMLElement>('.tn-run')!;
     const tilt = el.querySelector<HTMLElement>('.tn-tilt')!;
     const rm = reduced();
-    warmImages('turn', el);
 
     /* The words. The first screen is already up when the mosaic above dissolves. */
     const text = gsap.timeline({ paused: true, defaults: { ease: 'none' } });

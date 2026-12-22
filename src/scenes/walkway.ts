@@ -29,7 +29,7 @@ export const walkway: SceneModule = {
         h(
           'figure',
           { class: 'wk-fig', tabindex: '0' },
-          h('div', { class: 'wk-frame' }, picture(st.slot, { alt: st.alt, sizes: '(min-width: 1024px) 34vw, 86vw', plate: '', focal: st.focal })),
+          h('div', { class: 'wk-frame' }, picture(st.slot, { alt: st.alt, sizes: '(min-width: 1024px) 34vw, (min-width: 768px) 86vw, 62vw', plate: '', focal: st.focal })),
           h('figcaption', { class: 'wk-cap body-l' }, st.caption),
         ),
       ),

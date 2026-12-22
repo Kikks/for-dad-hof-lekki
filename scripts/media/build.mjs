@@ -171,8 +171,8 @@ async function buildClip(name, input, e) {
     }
     return emit(t, 'video', `${name}${label}`, 'mp4');
   };
-  const p720 = await encode(['scale=-2:720'], 26, '-720');
-  const portrait = e.portrait ? await encode([`crop=ih*9/16:ih:(iw-ih*9/16)*${e.focusX ?? 0.5}:0`, 'scale=540:960'], 27, '-portrait') : undefined;
+  const p720 = await encode(['scale=-2:720'], e.crf ?? 26, '-720');
+  const portrait = e.portrait ? await encode([`crop=ih*9/16:ih:(iw-ih*9/16)*${e.focusX ?? 0.5}:0`, 'scale=540:960'], (e.crf ?? 26) + 1, '-portrait') : undefined;
   return videoMeta(name, p720, portrait);
 }
 
