@@ -58,7 +58,7 @@ All copy lives in `src/content/story.ts`, with types in `types.ts`. Write in the
 | Flag | Effect |
 |---|---|
 | `?enter=quiet` | Skips the gate and walks in with the sound off (a QA shortcut; the gate itself has one way in). |
-| `#<scene>` | Deep-links to a scene: `thisway walkway sayings lamps witnesses film father song table turn prayer heritage`, or `#archive`. |
+| `#<scene>` | Deep-links to a scene: `thisway walkway film witnesses kids sunday turn prayer heritage`. |
 | `?tier=0..3` | Forces the graphics tier: 0 is CSS only, 3 is full WebGL. |
 | `?still` | No CSS transitions and no veil, for screenshots. |
 | `?proof` | Outlines layout boxes. |
@@ -67,13 +67,13 @@ The browser's reduced-motion setting switches the site to crossfades and static 
 
 ### The gate
 
-The gate is "Before the light": This Way's opening frame at its darkest moment, not a page of its own. At load the whole walk is mounted behind the gate (`mount` in `src/app.ts`), so the night sky loop and the logo you see are This Way's own; the logo draws itself once, in place. Scroll is locked and nothing plays until the tap. The overlay (`index.html`, `src/gate.ts`, `src/styles/gate.css`) holds only the gate's layers: a night veil a touch darker than This Way at rest, a thin breathing line of dawn across the lower third with motes of light rising from it, the gift line, and one button, **Walk in**, sitting on that horizon.
+The gate is a sealed envelope over the shore ("With love, from Lekki"). Tapping the seal opens the letter, and **Walk In** on the letter is the one way into the walk (`index.html`, `src/gate.ts`, `src/styles/gate.css`; pictures from `scripts/media/intro.mjs`). The whole walk is mounted behind it while the letter is read (`mount` in `src/app.ts`), with scroll locked and nothing playing.
 
-**Walk in** starts the walk with sound on. The audio is unlocked inside the tap, and the mute button sits top right. Then the light comes back: the horizon brightens and lifts, the motif's first phrase plays with a breath, the words dissolve, the veil lifts, and the horizon settles to nothing. What is left is exactly This Way at rest. With reduced motion, or a deep link (`#film`), the gate simply fades, and a deep link then jumps to its scene. The motes are off with reduced motion, save-data, a low-end device or `?tier=0`. There are no gate assets: it is all CSS and one small canvas. The director ("walk me through", which plays the walk like a film) is still in the code, but nothing on the gate starts it for now.
+**Walk In** starts the walk with sound on: the audio is unlocked inside the tap, the letter clears to This Way, and the logo draws itself in place. With reduced motion, or a deep link (`#film`), the gate simply fades, and a deep link then jumps to its scene.
 
 ### Deploy (Vercel)
 
-`vercel.json` already sets the build command (`npm run build`), the output directory (`dist`), clean URLs, the `/archive` rewrite, the security headers and long-cache rules for `/assets`, `/fonts` and `/media`.
+`vercel.json` already sets the build command (`npm run build`), the output directory (`dist`), clean URLs, the `/with-love` rewrite, the security headers and long-cache rules for `/assets`, `/fonts` and `/media`.
 
 - **CLI:** run `npx vercel` once to link the project, then `npx vercel --prod`.
 - **Git:** push to GitHub and use Import Project on Vercel. Keep the framework set to "Other"; the settings come from `vercel.json`.

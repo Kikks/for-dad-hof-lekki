@@ -1,224 +1,176 @@
 /**
- * THE content file. Everything DAD reads or hears is set here.
+ * THE content file. Everything DAD reads or hears is set here, word for word from the
+ * committee's brief (HOF Lekki, "For DAD / Birthday website").
  *
- * To replace a stand-in:
- *  - Media: put the real file in place via the media pipeline (scripts/media/sources.json),
- *    rebuild, and the slot's status becomes 'final'. Nothing here changes.
- *  - Text: edit the string and set its `status: 'final'`.
- *
- * Copy guardrail (npm run check:content enforces it): no years, no founding dates,
+ * Copy guardrail (npm run check:content enforces it): no years (but the brief's one service date), no founding dates,
  * no former church names, nothing from before Heritage of Faith. No age. No emoji.
- * Present tense, second person: he is walked with, never "remembered".
  */
 import type { Story } from './types';
 
-const P = 'placeholder' as const;
-
 export const story: Story = {
-  gate: { line: 'A gift from your children in Lekki.' },
-
   thisway: {
-    lead: 'You have walked into that hall more times than any of us can count. Today, let us walk you in.',
-    solstice: 'You were born on the day the light starts coming back.',
-    verse: {
-      text: 'The lines are fallen unto me in pleasant places; yea, I have a goodly heritage.',
-      ref: 'Psalm 16:6',
-    },
+    title: 'This Way, DAD',
+    lines: [
+      'DAD,',
+      'You’ve walked through these doors more times than we can count.',
+      'And every time, we’ve been eager to hear what you have to say.',
+      'Today, we’d love for you to hear from us.',
+      'This way, Sir.',
+    ],
     sky: 'thisway.sky',
   },
 
   walkway: {
-    title: 'The walkway',
-    lead: 'On the walls, some of what you carry, and some of what you have given.',
+    title: 'The Walkway',
+    intro: [
+      'Before we go any further, DAD, there’s something we’d love you to see.',
+      'A little of what we’ve seen, loved and come to know about you over the years.',
+    ],
     stations: [
-      { slot: 'walkway.station-1', alt: 'DAD on the stage, facing the congregation.', caption: 'You carry the Word into the room, and the room becomes a home.', focal: [0.9, 0.42], status: P },
-      { slot: 'walkway.station-2', alt: 'A portrait of DAD in a denim jacket.', caption: 'Off the stage you are the same man: the same warmth, the same laugh.', status: P },
-      { slot: 'walkway.station-3', alt: 'A portrait of DAD in a grey suit.', caption: 'You have carried us in prayer more often than we know.', status: P },
-      { slot: 'walkway.station-4', alt: 'DAD smiling, hands raised.', caption: 'You looked at Lekki and saw a family before we were one.', focal: [0.5, 0.3], status: P },
-      { slot: 'walkway.station-5', alt: 'The congregation worshipping, DAD on the screen.', caption: 'You gave us a place to stand together. This is home.', focal: [0.6, 0.35], status: P },
-      { slot: 'walkway.station-6', alt: 'DAD preaching in a white auditorium.', caption: 'Stronger believers, stronger families, stronger local churches. You carry all three, and you taught us to carry them too.', focal: [0.48, 0.42], status: P },
-      { slot: 'walkway.station-7', alt: 'DAD teaching on stage in a blue suit.', caption: 'Wisdom. Power. Utterance. You gave us the Word plainly, until it was ours.', focal: [0.55, 0.3], status: P },
-      { slot: 'walkway.station-8', alt: 'DAD preaching on the Heritage of Faith stage.', caption: 'And still you teach. This way, DAD. The doors are just ahead.', focal: [0.67, 0.45], status: P },
+      { slot: 'lekki.ministering', label: 'Ministering', alt: 'DAD ministering in Lekki, standing among the congregation.', caption: 'You’ve taught us to know God for ourselves. What a priceless gift that has been.' },
+      { slot: 'walkway.station-2', label: 'Denim jacket', alt: 'A portrait of DAD in a denim jacket.', caption: 'And then there’s this side of you. The laughter, the humour, the warmth. We love this DAD too.' },
+      { slot: 'walkway.station-3', label: 'Grey suit', alt: 'A portrait of DAD in a grey suit.', caption: 'There are prayers you’ve prayed for us that we may never know about. Thank you for every single one.' },
+      { slot: 'walkway.station-4', label: 'Hands raised', alt: 'DAD smiling, hands raised.', caption: 'There’s something about seeing you smile, DAD. We hope we’ve given you many reasons to.', focal: [0.5, 0.3] },
+      { slot: 'lekki.congregation', label: 'Congregation', alt: 'The congregation in Lekki, DAD ministering at the front.', caption: 'Somewhere along the way, people who were once strangers became family. And now, we get to say it too. This is home.' },
+      { slot: 'lekki.close', label: 'Preaching', alt: 'DAD preaching in Lekki in a blue suit.', caption: 'Stronger believers. Stronger families. Stronger local churches. A vision you’ve given your life to, and one we’re privileged to be part of.' },
+      { slot: 'lekki.teaching', label: 'Teaching', alt: 'DAD teaching in Lekki beside the scripture on the screen.', caption: 'Wisdom. Power. Utterance. Some things we can already hear in your voice before you even say them.' },
+      { slot: 'lekki.preaching', label: 'One more', alt: 'The congregation in Lekki listening as DAD preaches.', caption: 'We could fill these walls many times over and still have so much to say about you.' },
     ],
+    outro: ['But perhaps it’s time we showed you a little more.', 'Come along, DAD.'],
     flowers: ['walkway.flowers-1', 'walkway.flowers-2'],
-    flowersStill: 'walkway.flowers-still',
-  },
-
-  sayings: {
-    title: 'The things you always say',
-    lead: 'Some things you said once. Some things you said until they became ours.',
-    // Stand-ins: his public slogans. Replace each phrase with what the steward actually recorded.
-    items: [
-      { person: { name: 'Sis Toluwaleyi' }, phrase: 'All for Christ. Christ for all.', slot: 'sayings.1', status: P },
-      { person: { name: 'Bro Beloved' }, phrase: 'We don’t fall in love. We walk in love.', slot: 'sayings.2', status: P },
-      { person: { name: 'Mr Kehinde Adeboboye' }, phrase: 'We don’t just go through life. We grow through life.', slot: 'sayings.3', status: P },
-      { person: { name: 'Dr Sharon Adeshina' }, phrase: 'Wisdom. Power. Utterance.', slot: 'sayings.4', status: P },
-      { person: { name: 'Bro Lekan Akinbule' }, phrase: 'God’s Word will change your life forever.', slot: 'sayings.5', status: P },
-      { person: { name: 'Bro Tobi Terry' }, phrase: 'This is home.', slot: 'sayings.6', status: P },
-    ],
-    chorusLead: 'Now all of us, together.',
-    chorus: 'sayings.chorus',
-    dad: 'sayings.dad',
-    dadLabel: 'And then, you.',
-  },
-
-  lamps: {
-    title: 'Seven lamps',
-    lead: 'A week of you: what you taught us, what you told us, and what made us laugh.',
-    verse: { text: 'Thy word is a lamp unto my feet, and a light unto my path.', ref: 'Psalm 119:105' },
-    // The clips that exist come first; pending lessons show a still and an "Arrives soon" chip.
-    items: [
-      { kind: 'word', title: 'You are different, not less', people: [{ name: 'DAD' }], slot: 'lamps.word-1', status: P },
-      { kind: 'smile', title: 'Between takes', people: [{ name: 'DAD' }], slot: 'lamps.smile-1', status: P },
-      { kind: 'word', title: 'The lines fall in pleasant places', people: [{ name: 'DAD' }], slot: 'lamps.word-2', status: P },
-      { kind: 'lesson', title: 'Lessons from our Father', people: [{ name: 'Faith Fashola' }, { name: 'Mr Oluchukwu Michael' }], slot: 'lamps.lesson-1', poster: 'lamps.lesson-1', status: P },
-      { kind: 'smile', title: 'When the microphone was still on', people: [{ name: 'DAD' }], slot: 'lamps.smile-2', poster: 'lamps.smile-2', status: P },
-      { kind: 'lesson', title: 'Lessons from our Father', people: [{ name: 'Faith Fashola' }, { name: 'Bro Damilare Tunji-Ajayi' }], slot: 'lamps.lesson-2', poster: 'lamps.lesson-2', status: P },
-      { kind: 'lesson', title: 'Lessons from our Father', people: [{ name: 'Faith Fashola' }, { name: 'Dcn Demola Eesuola' }], slot: 'lamps.lesson-3', poster: 'lamps.lesson-3', status: P },
-    ],
-  },
-
-  witnesses: {
-    title: 'The witnesses',
-    lead: 'They line the way for you. Each one carries something you gave them.',
-    verse: {
-      text: 'For though ye have ten thousand instructers in Christ, yet have ye not many fathers: for in Christ Jesus I have begotten you through the gospel.',
-      ref: '1 Corinthians 4:15',
-    },
-    items: [
-      { people: [{ name: 'Mr & Mrs Adeniji' }], slot: 'witnesses.1' },
-      { people: [{ name: 'Pastor Dan & Dcns Deborah Kalu' }], note: 'Resident Pastor, Lekki', slot: 'witnesses.2' },
-      { people: [{ name: 'Mr & Mrs Adeoye' }], slot: 'witnesses.3' },
-      { people: [{ name: 'Pastor & Mrs AdeBliss Paul' }], slot: 'witnesses.4' },
-      { people: [{ name: 'Mr & Mrs Olanrewaju' }], slot: 'witnesses.5' },
-      { people: [{ name: 'Mr & Mrs Kayode Taiwo' }], slot: 'witnesses.6' },
-      { people: [{ name: 'Mr & Mrs Babajide' }], slot: 'witnesses.7' },
-      { people: [{ name: 'Mr & Mrs Bolaji Ajiboye' }], slot: 'witnesses.8' },
-      { people: [{ name: 'Dcn Uche' }], slot: 'witnesses.9' },
-      { people: [{ name: 'Dcns Titilope' }], slot: 'witnesses.10' },
-      { people: [{ name: 'Sister Oyin' }], slot: 'witnesses.11' },
-      { people: [{ name: 'Bro Victor Adepoju' }], slot: 'witnesses.12' },
-    ],
-    kids: { title: 'Heritage Kids', note: 'The youngest witnesses have something to say too.', slot: 'witnesses.kids' },
-    backplate: 'witnesses.backplate',
-    plates: ['witnesses.plate-1', 'witnesses.plate-2', 'witnesses.plate-3', 'witnesses.plate-4'],
-    role: 'Heritage of Faith, Lekki',
-    pending: 'Their words arrive with their voices',
   },
 
   film: {
-    title: 'Through the doors',
-    lead: 'The film your children in Lekki made for you.',
-    cut3: 'film.cut3',
-    full: 'film.full',
+    title: 'The Man We Call DAD',
+    eyebrow: 'A film by your children in Lekki',
+    intro: [
+      { text: 'Many know you as a preacher, a teacher of God’s Word, a pastor and a leader.' },
+      { text: 'We have the extraordinary privilege of knowing you as all of these and something even more personal.' },
+      { text: 'We get to call you DAD.', strong: true },
+      { text: 'And for your birthday, we wanted to tell a little of your story through our eyes.' },
+    ],
+    video: 'final.film',
+    play: 'Watch the Film',
+    after: ['And somewhere along the way, your story became part of ours.'],
     poster: 'film.poster',
   },
 
-  father: {
-    title: 'FATHER',
-    by: { name: 'Mrs Olufunmi Michael', role: 'A spoken word' },
-    // Timed lines arrive with her recording (one entry per line, t = seconds).
-    lines: [],
-    // Stand-ins: scripture about fathers (KJV), not words in her name. Her lines replace these.
-    standIn: [
-      { text: 'And he shall turn the heart of the fathers to the children, and the heart of the children to their fathers.', ref: 'Malachi 4:6' },
-      { text: 'The glory of children are their fathers.', ref: 'Proverbs 17:6' },
-      { text: 'Like as a father pitieth his children, so the LORD pitieth them that fear him.', ref: 'Psalm 103:13' },
-    ],
-    voice: 'father.voice',
-    pending: 'A spoken word by Mrs Olufunmi Michael arrives here.',
-    status: P,
+  amen: {
+    title: 'After the Amen',
+    intro: [{ text: 'Different lives. Different stories.' }, { text: 'And in each one, a little of what God has done through you.' }],
+    video: 'final.testimonials',
+    play: 'Hear from Us',
+    after: ['Now, DAD, we were almost ready to move on.', 'But apparently, some very important people haven’t had their turn yet…'],
   },
 
-  song: {
-    title: 'Joyful Sounds',
-    by: 'The Lekki choir',
-    lead: 'A song written for you, and sung as you walk in.',
-    // Stand-in refrain until the choir sends the lyric sheet (t = seconds into the song).
-    lines: [
-      { t: 0, text: 'Happy birthday, DAD,' },
-      { t: 6, text: 'we walk in the light you carried.' },
+  kids: {
+    title: 'DAD, It’s Our Turn!',
+    eyebrow: 'With love from Heritage Kids',
+    intro: [
+      { text: 'The grown-ups have done quite a bit of talking.' },
+      { text: 'And we have a few things to say too!' },
+      { text: 'So, DAD, this one’s from us.', strong: true },
     ],
-    audio: 'song.audio',
-    still: 'song.still',
-    stillFocal: [0.48, 0.3],
-    status: P,
+    video: 'final.kids',
+    play: 'Press Play, DAD!',
+    after: ['From the youngest of us to the oldest, what a privilege it is to call you our father.'],
   },
 
-  table: {
-    title: 'The table',
-    lead: 'A cake, a few gifts, and a basket of letters.',
-    still: 'table.still',
-    cake: 'table.cake',
-    gifts: [
-      { slot: 'table.gift-fragrance', label: 'A fragrance' },
-      { slot: 'table.gift-cufflinks', label: 'Cufflinks' },
-      { slot: 'table.gift-journal', label: 'A pen and a journal' },
-      { slot: 'table.gift-wallet', label: 'A leather wallet' },
-    ],
-    basket: 'table.basket',
-    basketFallback: ['table.still'],
-    lettersLead: 'Each one in their own hand. Take your time.',
-    // Stand-ins until the scans arrive (writer names come with the scans).
-    letters: [
-      { writer: { name: 'A Lekki leader' }, text: 'DAD, thank you for teaching us that love is a verb. We are still learning it, and we are learning it from you. Happy birthday.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'You once told us that the house is only as strong as the families in it. Our family is stronger because of you. Happy birthday, sir.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'Thank you for every Sunday you gave us your best. We see it, and we thank God for you.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'You made the Word plain enough for a child and deep enough for a lifetime. Happy birthday, DAD.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'You call us to grow through life, not just go through it. This year, we pray that you see the harvest of everything you have sown.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'DAD, thank you for sharing MUM with us, and for showing us what a home looks like.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'All for Christ, Christ for all. You live it before you preach it. Happy birthday from all of us.', status: P },
-      { writer: { name: 'A Lekki leader' }, text: 'We came as strangers and you made us sons and daughters. Thank you for being our father in the faith.', status: P },
-    ],
+  sunday: {
+    title: 'On Sunday, We Celebrated You',
+    eyebrow: 'Heritage of Faith, Lekki • 20 December 2026',
+    opening: ['DAD, we couldn’t wait until today. So on Sunday, we had cake in church and took a few pictures.', 'Well… more than a few.'],
   },
 
   turn: {
-    listen: 'Listen.',
-    look: 'DAD, look behind you.',
+    title: 'Look Behind You',
+    before: ['DAD, before you go any further…', 'There’s something we’d like you to see.', 'Look behind you.'],
+    after: ['You have spent so much of your life showing us how to walk with God.', 'And look, DAD.', 'We’re walking.'],
     verse: { text: 'I have no greater joy than to hear that my children walk in truth.', ref: '3 John 1:4' },
-    walking: 'Here we are, walking.',
     front: 'turn.front',
-    back: 'turn.back',
-    walls: 'turn.walls',
-    video: 'turn.video',
+    wall: [
+      { slot: 'members.1', alt: 'Two members studying together at a laptop.' },
+      { slot: 'members.2', alt: 'A member in a striped shirt, praying.' },
+      { slot: 'members.3', alt: 'A member in pink, hand raised, a notebook on her lap.' },
+      { slot: 'members.4', alt: 'A member with both arms lifted in worship, the church behind him.', big: true },
+      { slot: 'members.5', alt: 'Four members smiling together outside.' },
+      { slot: 'members.6', alt: 'A member leading worship, hand raised.' },
+      { slot: 'members.7', alt: 'A little girl with her chin on her hands.' },
+      { slot: 'members.8', alt: 'A minister laughing behind the pulpit.' },
+      { slot: 'members.9', alt: 'A member smiling with two peace signs.' },
+      { slot: 'members.10', alt: 'A member worshipping with one arm raised.' },
+      { slot: 'members.11', alt: 'A man and two little girls praying together.', big: true },
+      { slot: 'members.12', alt: 'A children’s teacher helping a child.' },
+      { slot: 'members.13', alt: 'A couple standing together outside.' },
+      { slot: 'members.14', alt: 'A member playing the drums.' },
+      { slot: 'members.15', alt: 'A minister teaching, the scripture on the screen behind him.' },
+      { slot: 'members.16', alt: 'Three members singing in worship.', big: true },
+      { slot: 'members.17', alt: 'A member smiling, arms folded.' },
+      { slot: 'members.18', alt: 'A minister preaching, arm stretched out.' },
+      { slot: 'members.19', alt: 'A little girl in purple at the children’s table.' },
+      { slot: 'members.20', alt: 'Three members in matching blue suits.' },
+      { slot: 'members.21', alt: 'A member seated with his hand raised.' },
+      { slot: 'members.22', alt: 'A member in pink waving, with a sign that says we prayed for you to come.' },
+      { slot: 'members.23', alt: 'A member singing, hand on her heart.' },
+      { slot: 'members.24', alt: 'The congregation in Lekki, listening.', big: true },
+      { slot: 'members.25', alt: 'A minister preaching with his arm raised.' },
+      { slot: 'members.26', alt: 'A member in a pink jacket, pointing and smiling.' },
+      { slot: 'members.27', alt: 'A member praying with both hands raised.' },
+      { slot: 'members.28', alt: 'A teacher putting a name tag on a child’s wrist.' },
+      { slot: 'members.29', alt: 'A member praying with open hands.' },
+      { slot: 'members.30', alt: 'A member in a dark suit, smiling outside.' },
+      { slot: 'members.31', alt: 'A member taking notes.' },
+      { slot: 'members.32', alt: 'A couple smiling.' },
+      { slot: 'members.33', alt: 'A children’s teacher leaning in to help a child.', big: true },
+      { slot: 'members.34', alt: 'Five members standing together outside.' },
+      { slot: 'members.35', alt: 'A minister seated, listening.' },
+      { slot: 'members.36', alt: 'A member in a blue jacket, smiling.' },
+      { slot: 'members.37', alt: 'A minister smiling and pointing from the pulpit.' },
+      { slot: 'members.38', alt: 'A member in a striped shirt, smiling outside.' },
+      { slot: 'members.39', alt: 'A member in a pink jacket, writing notes.' },
+    ],
+    back: { slot: 'members.congregation', alt: 'Behind you: your children in Lekki, worshipping.', focal: [0.6, 0.6] },
   },
 
   prayer: {
-    title: 'A Father’s Prayer',
-    lines: [],
-    voice: 'prayer.voice',
-    closing: 'prayer.closing',
-    still: 'prayer.still',
-    fallback: 'On the day, you prayed over us. We will keep it here.',
-    amen: 'Amen.',
+    title: 'Our Prayer for You',
+    intro: ['DAD, you’ve prayed for us more times than we could ever count.', 'Today, please allow us the honour of praying for you.'],
+    lines: [
+      'May the Lord preserve you and satisfy you with long life.',
+      'May your strength be continually renewed, and may your days be filled with peace, laughter and exceeding joy.',
+      'May you live to see generations of men and women walking in the truths you have so faithfully taught.',
+      'May the labour of your love continually bear fruit, even in places you may never have imagined.',
+      'May God grant you the desires of your heart and the joy of seeing His purposes fulfilled through you.',
+      'And may you always have countless reasons to look at your children and rejoice.',
+    ],
+    amen: 'In Jesus’ name, Amen.',
+    still: 'lekki.worship',
   },
 
   heritage: {
-    line: 'Happy birthday, DAD.',
-    from: 'From your children at Heritage of Faith, Lekki.',
-    mum: { name: 'Pastor Funlola Alabi', line: 'And MUM, thank you for sharing him with us.', slot: 'heritage.mum' },
-    sunrise: 'heritage.sunrise',
-    credits: [
-      {
-        role: 'Testimonies',
-        names: [
-          'Mr & Mrs Adeniji', 'Pastor Dan & Dcns Deborah Kalu', 'Mr & Mrs Adeoye', 'Pastor & Mrs AdeBliss Paul',
-          'Mr & Mrs Olanrewaju', 'Mr & Mrs Kayode Taiwo', 'Mr & Mrs Babajide', 'Mr & Mrs Bolaji Ajiboye',
-          'Dcn Uche', 'Dcns Titilope', 'Sister Oyin', 'Bro Victor Adepoju', 'Heritage Kids',
-        ],
-      },
-      {
-        role: 'The things you always say',
-        names: ['Sis Toluwaleyi', 'Bro Beloved', 'Mr Kehinde Adeboboye', 'Dr Sharon Adeshina', 'Bro Lekan Akinbule', 'Bro Tobi Terry'],
-      },
-      {
-        role: 'Lessons from our Father',
-        names: ['Faith Fashola', 'Mr Oluchukwu Michael', 'Bro Damilare Tunji-Ajayi', 'Dcn Demola Eesuola'],
-      },
-      { role: 'FATHER, a spoken word', names: ['Mrs Olufunmi Michael'] },
-      { role: 'The song', names: ['Joyful Sounds, the Lekki choir'] },
-      { role: 'The letters', names: ['The leaders of Heritage of Faith, Lekki'] },
-      { role: 'The shout-out', names: ['Pastor Dan Kalu, Resident Pastor', 'Every member of Heritage of Faith, Lekki'] },
+    title: 'Happy Birthday, DAD',
+    line: 'Happy Birthday, DAD.',
+    message: [
+      'Thank you for teaching us.',
+      'Thank you for believing in us.',
+      'Thank you for correcting us, praying for us, loving us and raising us.',
+      'Above all, thank you for the privilege of calling you our father.',
+      'We love you, Sir.',
     ],
+    signoff: ['With all our love,', 'Your children at Heritage of Faith, Lekki.'],
+    mum: {
+      lead: 'And to you, MUM…',
+      lines: [
+        'Thank you for loving us, for standing alongside DAD, and for the countless sacrifices that have made so much of what we celebrate today possible.',
+        'We love and honour you, Ma.',
+      ],
+      slot: 'heritage.mum',
+      alt: 'DAD and MUM.',
+    },
+    sunrise: 'heritage.sunrise',
+    creditsTitle: 'With Love, From All of Us',
+    credits: ['Every member of Heritage of Faith, Lekki', 'Heritage Kids'],
   },
+
+  soundtrack: 'final.soundtrack',
 };

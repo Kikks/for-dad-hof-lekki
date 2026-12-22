@@ -9,6 +9,7 @@
  * - YouTube: a facade (our poster + title) → youtube-nocookie IFrame API on tap; state → bus.
  * - One active player at a time.
  */
+import { setSource, type Source } from './stream';
 import type { MediaEntry, MountPlayer, PlayerHandle, PlayerOptions } from '../core/contracts';
 import { bus, type MediaKind } from '../core/bus';
 import { borrow, release } from './pool';
@@ -38,7 +39,7 @@ const CSS = `
 .mp--youtube .mp__stage{container-type:size}
 /* The YouTube poster is a 2:3 crop; in a landscape frame show it whole over a blurred fill. */
 @container (min-aspect-ratio: 1/1){.mp--youtube .mp__poster{object-fit:contain}.mp--youtube .mp__blur{display:block}}
-.mp__bar{display:flex;align-items:center;gap:.75rem;padding:.6rem 0 0}
+.mp__bar{display:flex;align-items:center;gap:.75rem;padding:.6rem var(--mp-gutter,0) 0}
 .mp--audio .mp__bar{padding:.4rem .9rem .4rem .4rem;border:1px solid color-mix(in srgb,var(--gold,#e6b56a) 45%,transparent);border-radius:999px;background:color-mix(in srgb,var(--ink,#0a1322) 70%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);width:max-content;max-width:100%}
 .mp__btn{appearance:none;border:0;background:none;color:inherit;cursor:pointer;display:inline-grid;place-items:center;min-width:48px;min-height:48px;padding:0;border-radius:999px;font:inherit}
 .mp__btn svg{width:22px;height:22px}
@@ -114,12 +115,13 @@ function picture(e: MediaEntry, alt = ''): HTMLElement | null {
 
 type Conn = { saveData?: boolean; effectiveType?: string };
 function chooseVideoSrc(v: NonNullable<MediaEntry['video']>, variant: string): string {
+  if (v.hls) return v.hls;
   const conn = (navigator as Navigator & { connection?: Conn }).connection;
   const fast = !conn || (!conn.saveData && (conn.effectiveType ?? '4g') === '4g');
   const portrait = matchMedia('(orientation: portrait) and (max-width: 820px)').matches;
   if (variant === 'bleed' && portrait && v.portrait) return v.portrait;
   if (v.p1080 && fast && innerWidth * Math.min(devicePixelRatio || 1, 2) >= 1600) return v.p1080;
-  return v.p720;
+  return v.p720 ?? '';
 }
 const canM4a = () => !!document.createElement('audio').canPlayType('audio/mp4; codecs="mp4a.40.2"');
 
@@ -204,6 +206,7 @@ const near = 'IntersectionObserver' in window
 class Player implements PlayerHandle {
   readonly root: HTMLElement;
   el: HTMLMediaElement | null = null;
+  private source: Source | null = null;
   private stage: HTMLElement;
   private bar: HTMLElement;
   private playBtn: HTMLButtonElement;
@@ -323,7 +326,7 @@ class Player implements PlayerHandle {
     if (e.kind === 'video' && e.video) {
       const v = borrow('video');
       v.poster = e.video.poster;
-      v.src = chooseVideoSrc(e.video, this.variant);
+      this.source = setSource(v, chooseVideoSrc(e.video, this.variant));
       v.playsInline = true;
       m = v;
     } else if (e.audio) {
@@ -354,6 +357,7 @@ class Player implements PlayerHandle {
     on('play', () => this.onPlay());
     on('pause', () => this.onPause());
     on('ended', () => this.onEnded());
+    on('error', () => this.onPause());
     on('timeupdate', () => this.drawProgress());
     // iPhone native fullscreen hides our overlay: show the native track meanwhile.
     on('webkitbeginfullscreen' as keyof HTMLMediaElementEventMap, () => {
@@ -385,6 +389,10 @@ class Player implements PlayerHandle {
     if (this.e.kind === 'youtube') return this.playYouTube();
     const m = this.ensureEl('auto');
     if (!m) return;
+    // hls.js attaches a moment after the element exists (native HLS and files are ready at once,
+    // so a tap on iOS still calls play() inside its gesture).
+    if (this.source && !this.source.ready) await this.source.whenReady;
+    if (this.destroyed) return;
     const engine = getEngine();
     if (engine) engine.attach(m, this.o.id, this.kind);
     m.muted = false;
@@ -659,6 +667,8 @@ class Player implements PlayerHandle {
         /* ignore */
       }
     }
+    this.source?.detach();
+    this.source = null;
     if (this.el) release(this.el);
     this.el = null;
     if (active === this) active = null;

@@ -4,13 +4,12 @@
  * Agreed contract: docs/04-engineering-plan.md. Add events here, never ad hoc.
  */
 
+/** 'witnesses' is After the Amen (the id keeps old #witnesses links working). */
 export type SceneId =
-  | 'gate' | 'thisway' | 'walkway' | 'sayings' | 'lamps' | 'witnesses' | 'film'
-  | 'father' | 'song' | 'table' | 'turn' | 'prayer' | 'heritage';
+  | 'gate' | 'thisway' | 'walkway' | 'film' | 'witnesses' | 'kids' | 'sunday' | 'turn' | 'prayer' | 'heritage';
 
 export const SCENE_ORDER: readonly SceneId[] = [
-  'gate', 'thisway', 'walkway', 'sayings', 'lamps', 'witnesses', 'film',
-  'father', 'song', 'table', 'turn', 'prayer', 'heritage',
+  'gate', 'thisway', 'walkway', 'film', 'witnesses', 'kids', 'sunday', 'turn', 'prayer', 'heritage',
 ];
 
 /** 0 = no WebGL (CSS fallback) … 3 = full effects. */
@@ -52,7 +51,6 @@ export interface Events {
   'light:gather': { x: number; y: number };
   /** Total number of motes currently pooled (E2 → anyone). */
   'light:pooled': { count: number };
-  'prayer:hold': { on: boolean };
 }
 
 type Handler<K extends keyof Events> = (payload: Events[K]) => void;

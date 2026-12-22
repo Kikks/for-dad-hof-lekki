@@ -2,7 +2,6 @@
  * The WebGL stage (E2): one transparent canvas over the DOM.
  * - atmosphere: per-scene grade (lift/shade), grain, vignette, leak + god rays, rim, light pool
  * - dust of light (GPU), gather motes (CPU), prayer flame → ring → sun corona
- * - the Turn: cylindrical whip-pan between plates with velocity blur
  * - GPU watchdog: steps the tier down and emits 'gl:tier'
  * - writes --g-sat / --g-sepia / --g-bright on :root for DOM media filters
  * Spec: docs/eng-E2-webgl.md. Contract: src/core/contracts.ts (Stage, CreateStage).
@@ -11,7 +10,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   CustomBlending,
-  LinearFilter,
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
@@ -19,12 +17,9 @@ import {
   Points,
   Scene,
   ShaderMaterial,
-  Texture,
-  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
-  VideoTexture,
   WebGLRenderer,
 } from 'three';
 import { gsap } from 'gsap';
@@ -39,7 +34,6 @@ import {
   FULLSCREEN_VERT,
   MOTE_FRAG,
   MOTE_VERT,
-  TURN_FRAG,
 } from './shaders';
 
 /* ───────────── tuning ───────────── */
@@ -47,7 +41,7 @@ const SHADE_SCALE = 0.6; // global multiplier on grade shade (A)
 const LEAK_SCALE = 0.45; // global multiplier on leak intensity (S)
 const LIFT_SCALE = 0.6; // global multiplier on lift (S)
 const GRAIN = 0.045;
-const DUST_COUNT: Record<Tier, number> = { 0: 0, 1: 250, 2: 700, 3: 1600 };
+const DUST_COUNT: Record<Tier, number> = { 0: 0, 1: 480, 2: 700, 3: 1600 };
 const DPR_CAP: Record<Tier, number> = { 0: 1, 1: 1, 2: 1.25, 3: 1.5 };
 const MAX_FLY = 32;
 const MAX_KEPT = 160;
@@ -83,10 +77,6 @@ function fullscreenGeometry(): BufferGeometry {
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   return g;
-}
-
-function coverScale(plateAspect: number, screenAspect: number): Vector2 {
-  return plateAspect > screenAspect ? new Vector2(screenAspect / plateAspect, 1) : new Vector2(1, plateAspect / screenAspect);
 }
 
 interface Fly {
@@ -242,42 +232,8 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   scene.add(flameMesh);
   let flameP = 0;
   let boost = 0;
-  let boostTarget = 0;
   let ringRect: { cx: number; cy: number; r: number; w: number } | null = null;
   let morphStart = 0;
-
-  /* ───── the Turn ───── */
-  const blank = new Texture();
-  const turnU = {
-    uRes: { value: res },
-    uFront: { value: blank as Texture },
-    uBack: { value: blank as Texture },
-    uWalls: { value: blank as Texture },
-    uFrontS: { value: new Vector2(1, 1) },
-    uBackS: { value: new Vector2(1, 1) },
-    uHasWalls: { value: 0 },
-    uTheta: { value: 0 },
-    uFov: { value: Math.PI / 2.2 },
-    uBlur: { value: 0 },
-    uRoll: { value: 0 },
-    uZoom: { value: 1 },
-    uKiss: { value: 0 },
-    uAlpha: { value: 0 },
-  };
-  const turnMat = blendMat({ vertexShader: FULLSCREEN_VERT, fragmentShader: TURN_FRAG, uniforms: turnU });
-  const turnMesh = new Mesh(tri, turnMat);
-  turnMesh.frustumCulled = false;
-  turnMesh.renderOrder = 0;
-  turnMesh.visible = false;
-  scene.add(turnMesh);
-  const plateAspect = { front: 16 / 9, back: 16 / 9 };
-  let platesReady = false;
-  let turnTextures: Texture[] = [];
-  let turnP = 0;
-  let turnPrev = 0;
-  let turnVel = 0;
-  let turnAlpha = 0;
-  let turnDoneAt = 0;
 
   /* ───── state ───── */
   // The stage loads lazily, often after the first scene:enter (deep links, slow devices):
@@ -338,14 +294,7 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     res.set(W, H);
     dustU.uDpr.value = dpr;
     moteU.uDpr.value = dpr;
-    turnU.uFov.value = W >= H ? Math.PI / 2.2 : Math.PI / 3.4;
-    updateCover();
     dirty = true;
-  };
-  const updateCover = () => {
-    const sa = W / H;
-    turnU.uFrontS.value.copy(coverScale(plateAspect.front, sa));
-    turnU.uBackS.value.copy(coverScale(plateAspect.back, sa));
   };
   let resizeTimer = 0;
   const ro = new ResizeObserver(() => {
@@ -376,12 +325,7 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
       lastActivity = performance.now();
     }),
     bus.on('light:gather', ({ x, y }) => {
-      if (sceneId === 'lamps' || sceneId === 'table') srcOverride = { x: x / W, y: y / H };
       gather(x, y);
-    }),
-    bus.on('prayer:hold', ({ on }) => {
-      boostTarget = on ? 1 : 0;
-      dirty = true;
     }),
     bus.on('media:play', ({ id, kind }) => {
       if (kind === 'voice' || kind === 'video') playing.add(id);
@@ -466,12 +410,15 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     const mean = dts.reduce((a, b) => a + b, 0) / dts.length;
     const sd = Math.sqrt(dts.reduce((a, b) => a + (b - mean) * (b - mean), 0) / dts.length);
     const lowPower = Math.abs(mean - 33.3) < 2.5 && sd < 1.5; // iOS Low Power Mode / 30 Hz cap
-    if (p75 > 20) {
+    // Phones run at 30-50 fps more often than not; the light is what makes the walk feel alive
+    // there, so a phone keeps tier 1 (one pass, no rays) unless it is truly struggling.
+    const slow = coarse ? (tier > 1 ? 26 : 40) : 20;
+    if (p75 > slow) {
       badSince ||= now;
       if (now - badSince > 2000) {
         badSince = 0;
         dts.length = 0;
-        const floor: Tier = lowPower ? 1 : 0;
+        const floor: Tier = lowPower || (coarse && p75 < 40) ? 1 : 0;
         if (tier > floor) setTier((tier - 1) as Tier);
       }
     } else badSince = 0;
@@ -503,60 +450,9 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     bus.emit('gl:tier', { tier });
   }
 
-  /* ───── turn plates ───── */
-  const loader = new TextureLoader();
-  const loadTex = (url: string) =>
-    new Promise<Texture>((resolve, reject) => {
-      loader.load(url, resolve, undefined, reject);
-    });
-  const prepTex = (tx: Texture) => {
-    tx.generateMipmaps = false;
-    tx.minFilter = LinearFilter;
-    tx.magFilter = LinearFilter;
-    tx.needsUpdate = true;
-    return tx;
-  };
-  const aspectOf = (tx: Texture) => {
-    const img = tx.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number } | undefined;
-    const w = img?.videoWidth || img?.width || 16;
-    const h = img?.videoHeight || img?.height || 9;
-    return w / h;
-  };
-
-  async function turnPlates(plates: { front: string; walls?: string; back: string | HTMLVideoElement }) {
-    if (disposed || tier === 0) return;
-    try {
-      const front = prepTex(await loadTex(plates.front));
-      let back: Texture;
-      if (typeof plates.back === 'string') back = prepTex(await loadTex(plates.back));
-      else {
-        const v = plates.back;
-        back = prepTex(new VideoTexture(v));
-        if (v.readyState < 1)
-          await new Promise<void>((r) => v.addEventListener('loadedmetadata', () => r(), { once: true }));
-      }
-      const walls = plates.walls ? prepTex(await loadTex(plates.walls)) : null;
-      turnTextures.forEach((tx) => tx.dispose());
-      turnTextures = [front, back, ...(walls ? [walls] : [])];
-      turnU.uFront.value = front;
-      turnU.uBack.value = back;
-      turnU.uWalls.value = walls ?? front;
-      turnU.uHasWalls.value = walls ? 1 : 0;
-      plateAspect.front = aspectOf(front);
-      plateAspect.back = aspectOf(back);
-      updateCover();
-      platesReady = true;
-      dirty = true;
-    } catch (err) {
-      console.warn('[gl] turn plates failed; DOM crossfade will carry the Turn', err);
-      platesReady = false;
-    }
-  }
-
   /* ───── per-frame updates ───── */
   function updateGrade(dt: number, now: number) {
-    const p = sceneId === 'turn' ? Math.max(sceneP, turnP) : sceneP;
-    gradeAt(sceneId, p, target);
+    gradeAt(sceneId, sceneP, target);
     if (srcOverride) {
       target.lx = srcOverride.x;
       target.ly = srcOverride.y;
@@ -565,7 +461,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
       target.lx = ringRect.cx / W;
       target.ly = ringRect.cy / H;
     }
-    if (sceneId === 'song') target.la += 0.2 * level;
     const k = isReduced() ? 1 : damp(dt, 4);
     mixGrade(cur, target, k, cur);
 
@@ -654,12 +549,14 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   const s = (i: number) => keptSeed[i % MAX_KEPT][2];
 
   function updateFlame(now: number, fedFrac: number, dt: number) {
-    boost += (boostTarget - boost) * damp(dt, 3);
+    // Lit by .6; from there every line of the prayer makes it taller, brighter and wider in its light.
+    const grow = morphStart ? 1 : clamp01((flameP - 0.6) / 0.4);
+    boost += (grow - boost) * damp(dt, 5);
     const flameOn = smooth(0.45, 0.6, flameP) * (0.55 + 0.45 * Math.max(fedFrac, smooth(0.55, 0.7, flameP)));
     let m = 0;
     if (morphStart) m = clamp01((now - morphStart) / RING_MORPH_MS);
-    const flameSize = Math.min(W, H) * 0.28;
-    flameU.uFlamePos.value.set(W * 0.5, H * 0.4 + flameSize * 0.25);
+    const flameSize = Math.min(H * 0.23, W * 0.56) * (0.42 + 0.58 * boost);
+    flameU.uFlamePos.value.set(W * 0.5, H * 0.5 - flameSize * 0.45);
     flameU.uFlameSize.value = flameSize;
     flameU.uBoost.value = boost;
     // flame fades as the ring opens
@@ -688,35 +585,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     flameMesh.visible = flameU.uFlameA.value > 0.001 || flameU.uRingA.value > 0.001 || flameU.uSunA.value > 0.001;
   }
 
-  function updateTurn(dt: number, now: number) {
-    if (!platesReady) {
-      turnMesh.visible = false;
-      turnAlpha = 0;
-      return;
-    }
-    const dp = turnP - turnPrev;
-    turnPrev = turnP;
-    const angVel = Math.abs(dp * Math.PI) / Math.max(dt, 1 / 120);
-    turnVel += (angVel - turnVel) * damp(dt, 18);
-    const theta = turnP * Math.PI; // caller supplies the eased p
-    if (turnP > 0 && turnP < 1) {
-      turnAlpha = 1;
-      turnDoneAt = 0;
-    } else if (turnP >= 1) {
-      turnDoneAt ||= now;
-      turnAlpha = 1 - clamp01((now - turnDoneAt) / 500);
-    } else turnAlpha = 0;
-    const bell = Math.sin(Math.PI * clamp01(turnP));
-    turnU.uTheta.value = theta;
-    turnU.uBlur.value = isReduced() ? 0 : Math.min(turnVel * 0.03, 0.35);
-    turnU.uRoll.value = isReduced() ? 0 : bell * (1.5 * Math.PI) / 180;
-    turnU.uZoom.value = 1 + 0.04 * bell;
-    const x = clamp01(turnP);
-    turnU.uKiss.value = smooth(0.7, 0.9, x) * (1 - 0.33 * smooth(0.9, 1, x)) * 0.9;
-    turnU.uAlpha.value = turnAlpha;
-    turnMesh.visible = turnAlpha > 0.001;
-  }
-
   /* ───── loop ───── */
   function tick(_time: number, deltaMs: number) {
     if (!running || disposed || tier === 0) return;
@@ -738,7 +606,7 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
 
     const reduced = isReduced();
     const active =
-      turnAlpha > 0 || flameMesh.visible || flies.some((f) => f.on) || now - lastActivity < 3000 || dirty;
+      flameMesh.visible || flies.some((f) => f.on) || now - lastActivity < 3000 || dirty;
     if (reduced) {
       if (!dirty && !gradeMoving()) return;
     } else if (!active && frame % 2 === 1) return; // idle: 30 fps
@@ -760,7 +628,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     updateGrade(dt, now);
     const fed = updateMotes(now);
     updateFlame(now, fed, dt);
-    updateTurn(dt, now);
 
     poolPulse *= 1 - damp(dt, 2.2);
     const [px, py] = poolXY();
@@ -786,15 +653,12 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
   }
   gsap.ticker.add(tick);
   writeCss(performance.now(), true);
-  if (import.meta.env.DEV) (window as unknown as { __glu?: unknown }).__glu = { atmosU, flameU, turnU, dustU, info: () => ({ frame, t, running, tier, sceneId, pooled, dirty }) };
+  if (import.meta.env.DEV) (window as unknown as { __glu?: unknown }).__glu = { atmosU, flameU, dustU, info: () => ({ frame, t, running, tier, sceneId, pooled, dirty }) };
 
   /* ───── public API ───── */
   const stage: Stage & { setSource(x: number, y: number): void; readonly pooled: number } = {
     get tier() {
       return tier;
-    },
-    get opaque() {
-      return tier > 0 && platesReady && turnP > 0 && turnAlpha > 0.99;
     },
     get pooled() {
       return pooled;
@@ -815,12 +679,6 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
     setAudioLevel(v) {
       levelTarget = Number.isFinite(v) ? v : 0;
     },
-    turnPlates,
-    turn(p) {
-      turnP = clamp01(p);
-      lastActivity = performance.now();
-      dirty = true;
-    },
     /** Extra (not in contract): move the scene's light source, CSS px. */
     setSource(x, y) {
       srcOverride = { x: x / W, y: y / H };
@@ -835,8 +693,7 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('fullscreenchange', onFullscreen);
       canvas.removeEventListener('webglcontextlost', onLost);
-      turnTextures.forEach((tx) => tx.dispose());
-      [atmosMat, dustMat, moteMat, flameMat, turnMat].forEach((m) => m.dispose());
+      [atmosMat, dustMat, moteMat, flameMat].forEach((m) => m.dispose());
       [tri, dustGeo, moteGeo].forEach((g) => g.dispose());
       renderer.dispose();
       clearCss();
@@ -869,12 +726,9 @@ export const createStage: CreateStage = async (canvas, bus, initialTier) => {
 function inertStage(tier: Tier): Stage {
   return {
     tier,
-    opaque: false,
     gather() {},
     flame() {},
     setAudioLevel() {},
-    async turnPlates() {},
-    turn() {},
     dispose() {},
   };
 }

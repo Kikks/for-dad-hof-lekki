@@ -29,6 +29,8 @@ const strings = (src) => {
   }
   return out;
 };
+// The two dates that belong here, word for word: the brief's (chapter 06) and the birthday on the opening.
+const ALLOWED = ['Heritage of Faith, Lekki • 20 December 2026', '22 December 2026'];
 const isCode = (s) => /^[\w.:\-/#[\]=*>(), %@]+$/.test(s) && !/\s[a-z]+\s[a-z]+\s/i.test(s);
 
 const problems = [];
@@ -39,7 +41,7 @@ for (const f of files) {
     if (!s.trim()) continue;
     const low = s.toLowerCase();
     const year = s.match(/\b(1[89]\d{2}|20\d{2})\b/);
-    if (year && !isCode(s) && !/\d{3,4}px|w\b|\.(mp4|jpg|webp|avif|m4a)/.test(s)) problems.push(`${f}:${line}  year "${year[0]}" in: ${s.slice(0, 90)}`);
+    if (year && !ALLOWED.includes(s.replace(/<[^>]+>/g, '').trim()) && !isCode(s) && !/\d{3,4}px|w\b|\.(mp4|jpg|webp|avif|m4a)/.test(s)) problems.push(`${f}:${line}  year "${year[0]}" in: ${s.slice(0, 90)}`);
     for (const t of deny) {
       const re = new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').trim()}\\b`, 'i');
       if (re.test(low)) problems.push(`${f}:${line}  denylisted "${t.trim()}" in: ${s.slice(0, 90)}`);

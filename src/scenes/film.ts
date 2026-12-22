@@ -1,99 +1,55 @@
-/** 6 — The Doors: The Film. The corridor ends at tall doors; scroll parts them into a cinema frame. */
-import { gsap } from 'gsap';
+/**
+ * 03 — The Man We Call DAD. Closed doors carry the title; the introduction is spoken onto them a
+ * line at a time; then the doors part on the documentary.
+ */
 import { fx } from '../core/fx';
 import { h } from '../core/dom';
-import { playable, picture } from '../core/assets';
 import type { PlayerHandle } from '../core/contracts';
-import { section, heading, onProgress, crossing, onMedia, MQ, type SceneModule } from './kit';
+import { section, crossing, onProgress, onMedia, type SceneModule } from './kit';
+import { guidedFilm, mountGuided } from './guided';
 
-let cut: PlayerHandle | null = null;
+let player: PlayerHandle | null = null;
+const DOORS = 0.62; // the doors part here; the film is behind them
 
 export const film: SceneModule = {
   id: 'film',
-  title: 'Through the doors',
+  title: 'The Man We Call DAD',
   layout: 'sticky',
   available: () => true,
 
   build({ story }) {
     const s = story.film;
-    const el = section('film', s.title, 'sticky', [1, 1]);
-    const host = h('div', { class: 'fl-player' });
-    const fullHost = h('div', { class: 'fl-full', hidden: true });
-    const e = playable(s.cut3);
-    const full = playable(s.full);
-    if (e) {
-      cut = fx.player(host, e, { id: 'film:cut3', kind: 'video', label: 'Play the film', variant: 'inline' });
-      onMedia('film:cut3', { play: () => fx.sfx('projector') });
-    } else {
-      host.append(picture(s.poster, { alt: 'The film', plate: 'The film arrives on the day' }));
-    }
-    let fullPlayer: PlayerHandle | null = null;
-    const fullBtn = full
-      ? h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn btn--ghost fl-fullbtn',
-            onclick: () => {
-              cut?.pause();
-              if (!fullPlayer) fullPlayer = fx.player(fullHost, full, { id: 'film:full', kind: 'video', label: 'The full film', variant: 'bleed' });
-              fullHost.hidden = false;
-              fullPlayer.play().catch(() => {});
-              fullPlayer.fullscreen();
-            },
-          },
-          'Watch the full film',
-        )
-      : null;
-
-    el.append(
-      h(
-        'div',
-        { class: 'stage' },
-        h(
-          'div',
-          { class: 'fl-theatre' },
-          h(
-            'div',
-            { class: 'fl-screen' },
-            h('header', { class: 'fl-head' }, heading('film', s.title), h('p', { class: 'display-s' }, s.lead)),
-            host,
-            fullBtn,
-            fullHost,
-          ),
-          h('div', { class: 'fl-door fl-door--l', 'aria-hidden': 'true' }),
-          h('div', { class: 'fl-door fl-door--r', 'aria-hidden': 'true' }),
-          h('div', { class: 'fl-crack', 'aria-hidden': 'true', 'data-line': 'film:0' }),
-        ),
-      ),
+    const el = section('film', s.title, 'sticky', [4, 4]);
+    const g = guidedFilm('film', s, 'film:doc');
+    player = g.player;
+    if (player) onMedia('film:doc', { play: () => fx.sfx('projector') });
+    g.root.append(
+      h('div', { class: 'fl-door fl-door--l', 'aria-hidden': 'true' }),
+      h('div', { class: 'fl-door fl-door--r', 'aria-hidden': 'true' }),
+      h('div', { class: 'fl-crack', 'aria-hidden': 'true', 'data-line': 'film:0' }),
     );
+    el.append(h('div', { class: 'stage' }, h('div', { class: 'fl-theatre' }, g.root)));
     return el;
   },
 
-  mount({ mm }, el) {
-    const q = gsap.utils.selector(el);
-    const door = crossing(0.12, () => fx.sfx('door'));
-    mm.add({ motion: MQ.motion, rm: MQ.rm }, (c) => {
-      const { rm } = c.conditions as { rm: boolean };
-      const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
-      if (rm) tl.to(q('.fl-door, .fl-crack'), { autoAlpha: 0, duration: 0.3 }, 0.2);
-      else
-        tl.to(q('.fl-crack'), { scaleX: 6, autoAlpha: 0, duration: 0.3 }, 0.05)
-          .to(q('.fl-door--l'), { rotationY: -100, duration: 0.5, ease: 'power2.inOut' }, 0.08)
-          .to(q('.fl-door--r'), { rotationY: 100, duration: 0.5, ease: 'power2.inOut' }, 0.08)
-          .from(q('.fl-screen'), { scale: 0.92, autoAlpha: 0.2, duration: 0.45 }, 0.15)
-          .to(q('.fl-door'), { autoAlpha: 0, duration: 0.1 }, 0.55);
-      const off = onProgress('film', (p) => {
-        tl.progress(Math.min(1, p / 0.7));
-        door(p);
-        fx.scene('film', p);
-      });
-      return () => {
-        off();
-        tl.kill();
-      };
+  mount(ctx, el) {
+    const door = crossing(DOORS, () => fx.sfx('door'));
+    onProgress('film', door);
+    mountGuided(ctx, 'film', el, {
+      lines: [0.12, 0.58],
+      film: DOORS + 0.06,
+      extra: (tl, rm) => {
+        const q = (s: string) => el.querySelectorAll(s);
+        if (rm) tl.to(q('.fl-door, .fl-crack'), { autoAlpha: 0, duration: 0.06 }, DOORS);
+        else
+          tl.fromTo(q('.fl-crack'), { scaleY: 0.4, autoAlpha: 0.5 }, { scaleY: 1, autoAlpha: 1, duration: DOORS - 0.1 }, 0.05)
+            .to(q('.fl-crack'), { scaleX: 6, autoAlpha: 0, duration: 0.08 }, DOORS)
+            .to(q('.fl-door--l'), { rotationY: -100, duration: 0.16, ease: 'power2.inOut' }, DOORS)
+            .to(q('.fl-door--r'), { rotationY: 100, duration: 0.16, ease: 'power2.inOut' }, DOORS)
+            .to(q('.fl-door'), { autoAlpha: 0, duration: 0.04 }, DOORS + 0.14);
+      },
     });
   },
 
-  beats: () => [{ scroll: 0.75, dur: 4 }, { wait: 1 }, { play: () => cut, maxWait: 240 }, { scroll: 1, dur: 2 }],
+  beats: () => [{ scroll: 0.6, dur: 14 }, { scroll: 0.86, dur: 4 }, { wait: 1 }, { play: () => player, maxWait: 900 }, { scroll: 1, dur: 2 }],
 };

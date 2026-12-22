@@ -14,6 +14,14 @@ gsap.registerPlugin(ScrollTrigger);
 
 export type SceneLayout = 'sticky' | 'flow';
 
+/** ScrollTrigger positions for the current-scene hand-over, and where a chapter jump lands. */
+export interface SceneBounds {
+  enter?: string;
+  leave?: string;
+  /** Scene progress a jump lands on (default 0). */
+  land?: number;
+}
+
 interface Registered {
   id: SceneId;
   el: HTMLElement;
@@ -21,6 +29,7 @@ interface Registered {
   progress: ScrollTrigger;
   toggle: ScrollTrigger;
   p: number;
+  land: number;
 }
 
 let lenis: Lenis | null = null;
@@ -78,13 +87,9 @@ export function initScroll(opts: { reducedMotion: boolean }): void {
   document.fonts?.ready.then(() => ScrollTrigger.refresh());
 }
 
-export function getLenis() {
-  return lenis;
-}
-
 /** Register a scene section. Emits enter/leave/progress/near on the bus. */
-export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout): void {
-  const r = { id, el, layout, p: 0 } as Registered;
+export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout, bounds: SceneBounds = {}): void {
+  const r = { id, el, layout, p: 0, land: bounds.land ?? 0 } as Registered;
   r.progress = ScrollTrigger.create({
     trigger: el,
     start: layout === 'sticky' ? 'top top' : 'top bottom',
@@ -99,8 +104,8 @@ export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout)
   });
   r.toggle = ScrollTrigger.create({
     trigger: el,
-    start: 'top 55%',
-    end: 'bottom 45%',
+    start: bounds.enter ?? 'top 55%',
+    end: bounds.leave ?? 'bottom 45%',
     onToggle: (st) => {
       const dir = (st.direction as 1 | -1) || 1;
       if (st.isActive) {
@@ -108,7 +113,7 @@ export function registerScene(id: SceneId, el: HTMLElement, layout: SceneLayout)
         current = id;
         bus.emit('scene:enter', { id, dir });
         near(id, true);
-        if (!location.hash.startsWith('#archive')) history.replaceState(null, '', `#${id}`);
+        history.replaceState(null, '', `#${id}`);
       } else if (current === id) {
         bus.emit('scene:leave', { id, dir });
       }
@@ -195,10 +200,38 @@ export function startScroll() {
   document.documentElement.classList.remove('scroll-locked');
 }
 
+/**
+ * Hold the walk where it is while a film plays, so a stray swipe can't cut it off. The page keeps
+ * its position; `onTry` runs when DAD tries to scroll, to point him at the pause button.
+ */
+let holding: AbortController | null = null;
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+export function holdScroll(on: boolean, onTry?: () => void) {
+  if (on === !!holding) return;
+  if (!on) {
+    holding?.abort();
+    holding = null;
+    startScroll();
+    return;
+  }
+  holding = new AbortController();
+  const { signal } = holding;
+  stopScroll();
+  // iOS can still pan a locked page: refuse the gesture itself. Dialogs keep theirs.
+  const block = (e: Event) => {
+    if ((e.target as Element | null)?.closest?.('dialog')) return;
+    if (e.cancelable) e.preventDefault();
+    onTry?.();
+  };
+  addEventListener('touchmove', block, { passive: false, signal });
+  addEventListener('wheel', block, { passive: false, signal });
+  addEventListener('keydown', (e) => SCROLL_KEYS.has(e.key) && block(e), { signal });
+}
+
 /** Chapter jump under a Night Ink veil; scenes mute SFX/auto-triggers in between. */
 let fontsSettled = false;
 
-export async function jumpTo(id: SceneId, p = 0): Promise<void> {
+export async function jumpTo(id: SceneId, p = scenes.get(id)?.land ?? 0): Promise<void> {
   if (!scenes.has(id)) return;
   const veil = document.documentElement.dataset.still ? null : qs('#veil');
   bus.emit('nav:jump', { to: id, phase: 'start' });

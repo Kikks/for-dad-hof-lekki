@@ -1,106 +1,263 @@
+/* The label face of the envelope opening (OFL, public/fonts/licenses-intro.txt). */
+@font-face { font-family: 'Jost'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/jost.woff') format('woff'); }
+
 @layer components {
-  /* ── Before the light ────────────────────────────────────────────────────
-     The gate is This Way's opening frame at its darkest moment: This Way (its night sky and
-     its logo) is mounted underneath, and this transparent overlay holds only the gate's own
-     layers (src/gate.ts). Everything is placed against This Way's logo:
-     .tw-logo-wrap sits at top 14svh, min(60vw, 340px) wide, and the logo is 418.9 x 358.7. */
+  /* ── "With love, from Lekki" ─────────────────────────────────────────────
+     The opening: a sealed envelope over the shore at Lekki. Tapping the seal lifts the flap and
+     brings up the letter; "Walk In" on the letter clears it all to This Way, which is mounted
+     underneath (src/gate.ts). Designed in Intro Screen/For-DAD-With-Love; these are its rules,
+     scoped to the gate. */
   .gate {
-    --logo-b: calc(14svh + min(60vw, 340px) * 358.7 / 418.9); /* the logo's lower edge */
-    --hz: max(68svh, calc(var(--logo-b) + 7rem)); /* the horizon, in the lower third */
-    position: fixed; inset: 0; z-index: var(--z-gate);
-    overflow: hidden;
-    overflow: clip; /* hidden still lets focus/scrollIntoView scroll the gate */
+    --gold: #f4d49e; --paper: #fff7e7; --navy: #091932;
+    --shore: image-set(url('/intro/shore.avif') type('image/avif'), url('/intro/shore.webp') type('image/webp'));
+    --envelope: image-set(url('/intro/envelope.avif') type('image/avif'), url('/intro/envelope.webp') type('image/webp'));
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.71' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)' opacity='.33'/%3E%3C/svg%3E");
+    position: fixed; inset: 0; z-index: var(--z-gate); overflow: hidden auto; overscroll-behavior: contain;
+    display: flex; flex-direction: column;
+    background: #061327; color: var(--paper); font: 400 1rem/normal var(--f-display); -webkit-font-smoothing: auto;
   }
-  .gate.is-day { pointer-events: none; }
-  .gate__inner { position: absolute; inset: 0; text-align: center; }
-  .gate__inner > * { position: absolute; left: 50%; translate: -50% 0; }
-
-  /* the night, a touch deeper than This Way at rest (kept off the logo, which stays crisp) */
-  .gate__night {
-    position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(5, 8, 15, 0.5) 0%, rgba(5, 8, 15, 0.34) 50%, rgba(5, 8, 15, 0.5) 100%);
-    --logo-mask: radial-gradient(min(40vw, 230px) min(36vw, 200px) at 50% calc(14svh + min(60vw, 340px) * 0.43), transparent 55%, #000 100%);
-    -webkit-mask-image: var(--logo-mask);
-    mask-image: var(--logo-mask);
-    transition: opacity 1.8s cubic-bezier(0.45, 0, 0.3, 1) 0.15s;
+  :where(.gate) button { background: none; border: 0; padding: 0; color: inherit; touch-action: manipulation; }
+  :where(.gate) button:focus-visible { outline: 2px solid #e9bd6c; outline-offset: 5px; }
+  .gate__sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; background: #081424; }
+  .gate__sky::before, .gate__sky::after { content: ""; position: absolute; inset: 0; }
+  .gate__sky::before { background: var(--shore) 58% center/cover; animation: gate-swell 25s ease-in-out infinite alternate; }
+  @keyframes gate-swell {
+    to { transform: scale(1.075) translateX(-.5%); }
   }
-
-  /* the horizon: the first line of dawn (Dawn at the heart, Lamp Gold out to the edges) */
-  .gate__dawn {
-    position: absolute; left: 0; right: 0; top: var(--hz); height: 0;
-    opacity: 0; animation: gate-fade 2.4s ease 0.2s forwards;
-    transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s ease;
+  .gate__sky::after {
+    background: linear-gradient(90deg, #05102280, transparent 75%), linear-gradient(180deg, #06132880, transparent 40%, #07132785);
+    transition: background-color .9s;
   }
-  .gate__dawn > i { position: absolute; display: block; }
-  .gate__glow {
-    left: -40vw; right: -40vw; top: -24svh; height: 44svh;
-    background:
-      radial-gradient(50% 50% at 50% 54%, rgba(247, 217, 168, 0.34) 0%, rgba(230, 181, 106, 0.18) 28%, rgba(230, 181, 106, 0.06) 56%, transparent 74%),
-      radial-gradient(22% 18% at 50% 54%, rgba(255, 241, 214, 0.22), transparent 70%);
-    mix-blend-mode: screen;
-    animation: gate-breathe-glow 7s ease-in-out infinite;
-    transition: opacity 1.3s ease, scale 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  .gate__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(16px, 3.1svh, 38px) 6.2vw 0;
+    z-index: 1;
+    position: relative;
   }
-  .gate__horizon {
-    left: 0; right: 0; top: -0.5px; height: 1px;
-    background: linear-gradient(90deg, transparent 0%, rgba(230, 181, 106, 0.45) 14%, rgba(247, 217, 168, 0.9) 42%, #fff1d6 50%, rgba(247, 217, 168, 0.9) 58%, rgba(230, 181, 106, 0.45) 86%, transparent 100%);
-    box-shadow: 0 0 10px 0.5px rgba(247, 217, 168, 0.4), 0 0 32px 2px rgba(230, 181, 106, 0.18);
-    animation: gate-breathe-line 7s ease-in-out infinite;
-    transition: filter 1.2s ease;
+  .gate__brand { display: block; width: clamp(98px, 9.2vw, 145px); height: auto; filter: drop-shadow(0 2px 5px #03101a70); }
+  .gate__date { font-size: 1.35rem; font-style: italic; letter-spacing: .03em; text-shadow: 0 2px 6px #041229; }
+  .gate__main { position: relative; display: grid; place-items: center; overflow: hidden; flex: 1; padding: 5svh 0 12svh; }
+  .gate__welcome {
+    display: grid;
+    width: 86vw;
+    max-width: 1500px;
+    grid-template-columns: 44fr 56fr;
+    align-items: center;
+    position: relative;
+    gap: 1.5vw;
   }
-  .gate__grain {
-    left: 0; right: 0; top: -18svh; height: 30svh; opacity: 0.09; mix-blend-mode: screen;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    -webkit-mask-image: radial-gradient(50% 50% at 50% 60%, #000, transparent);
-    mask-image: radial-gradient(50% 50% at 50% 60%, #000, transparent);
-    animation: grain 0.5s steps(3) infinite;
+  .gate__intro { position: relative; text-shadow: 0 3px 32px #00101e; }
+  :where(.gate) h1, :where(.gate) p, :where(.gate) h2 { margin: 0; font-weight: 400; }
+  :where(.gate) h1 { font-size: clamp(4.8rem, 8.35vw, 9.3rem); letter-spacing: -.053em; line-height: .94; margin-left: -.03em; }
+  :where(.gate) h1 em { color: var(--gold); letter-spacing: -.055em; }
+  .gate__intro p {
+    font-size: clamp(1.35rem, 2.05vw, 2.35rem);
+    line-height: 1.4;
+    margin-top: 1.18em;
+    text-shadow: 0 1px 10px #031327;
   }
-  @keyframes grain { 0% { transform: translate(0, 0); } 33% { transform: translate(-3%, 2%); } 66% { transform: translate(2%, -3%); } }
-  @keyframes gate-breathe-glow { 0%, 100% { opacity: 0.8; scale: 1 1; } 50% { opacity: 1; scale: 1.04 1.1; } }
-  @keyframes gate-breathe-line { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
-
-  .gate__motes { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; transition: opacity 1.2s ease; }
-  .gate.is-ready .gate__motes { opacity: 1; transition-duration: 2.4s; }
-
-  /* ── the words and the way in ── */
-  .gate__line {
-    top: calc(var(--logo-b) + 1.1rem); width: min(88vw, 30rem); margin: 0;
-    font-family: var(--f-display); font-style: italic; font-size: var(--step-2); line-height: 1.15; color: var(--ivory);
-    text-shadow: 0 2px 18px rgba(5, 8, 15, 0.9), 0 0 2px rgba(5, 8, 15, 0.6);
+  .gate__seal { position: relative; width: 100%; margin-top: 1vh; filter: drop-shadow(0 19px 21px #01061560); display: block; }
+  .gate__envelope {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1470/747;
+    perspective: 1700px;
+    transform: rotate(-6deg);
+    transition: transform .85s cubic-bezier(.2, .65, .35, 1);
+    filter: drop-shadow(1px 7px 4px #06112355);
+  }
+  .gate__envelope span { position: absolute; display: block; inset: 0; border-radius: 3px; }
+  .gate__closed, .gate__flap, .gate__pocket, .gate__gleam { background: var(--envelope) 51.52% 49.8%/104.49% 137.08% no-repeat; }
+  .gate__closed { z-index: 5; }
+  .gate__lining { background: linear-gradient(#b69974, #f5e1c5); }
+  .gate__flap { clip-path: polygon(0 0, 100% 0, 98.6% 7.4%, 50% 68%, 1.6% 8%); transform-origin: 50% 0%; z-index: 4; }
+  .gate__flap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--grain), linear-gradient(#ceba9c, #ffefda);
     opacity: 0;
   }
-  /* "Walk in" sits on the horizon, like the sun about to rise */
-  .gate__cta { top: var(--hz); translate: -50% -50%; opacity: 0; }
+  .gate__pocket { clip-path: polygon(0 0, 1.6% 8%, 50% 68%, 98.6% 7.4%, 100% 0, 100% 100%, 0 100%); z-index: 3; }
+  .gate__pocket::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 19% 26% at 50% 61%, #eddfca 38%, transparent 70%);
+  }
+  .gate__insert {
+    background: var(--grain), #fff9eb;
+    inset: 5% 4% 5% !important;
+    box-shadow: 0 -3px 17px #68523945;
+    z-index: 2;
+    opacity: 0;
+  }
+  .gate__gleam {
+    z-index: 6;
+    clip-path: ellipse(8.6% 16.9% at 49.3% 60%);
+    filter: brightness(1.35);
+    animation: gate-glow 3.2s ease-in-out infinite;
+  }
+  @keyframes gate-glow {
+    0%,100% { opacity: 0; }
+    50% { opacity: .8; }
+  }
+  .gate__hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 7svh);
+    font: 400 .94rem/1.5 Jost, Arial, sans-serif;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #fff9ed;
+    text-shadow: 0 1px 6px #051328;
+  }
+  @media (hover: hover) {
+    .gate:not(.is-open) .gate__seal:hover .gate__envelope { transform: translateY(-6px) rotate(-3deg) scale(1.025); }
+    .gate__walk:hover { background: #233958; }
+    .gate__close:hover { color: white; }
+  }
+  .gate.is-open .gate__main { padding: 3svh 0; }
+  .gate.is-open .gate__sky::after { background-color: #08152b60; }
+  .gate.is-open .gate__welcome { position: absolute; pointer-events: none; animation: gate-vanish .1s 1.89s forwards; }
+  @keyframes gate-vanish {
+    to { visibility: hidden; opacity: 0; }
+  }
+  .gate.is-open .gate__intro, .gate.is-open .gate__hint { transition: opacity .45s; opacity: 0; }
+  .gate.is-open .gate__closed, .gate.is-open .gate__gleam { opacity: 0; transition: opacity .08s .29s; animation: none; }
+  .gate.is-open .gate__insert { opacity: 1; transition: transform .86s 1s; transform: translateY(-72%); }
+  .gate.is-open .gate__flap { animation: gate-unfold .85s .27s ease-in-out both; }
+  .gate.is-open .gate__flap::after { transition: opacity .035s .68s; opacity: 1; }
+  @keyframes gate-unfold {
+    0% { transform: rotateX(0); }
+    49% { z-index: 4; }
+    51% { z-index: 1; }
+    100% { transform: rotateX(179deg); z-index: 1; }
+  }
+  .gate.is-open .gate__envelope { animation: gate-descend 1.92s ease-in-out forwards; }
+  @keyframes gate-descend {
+    0% { transform: rotate(-6deg); }
+    44% { transform: translateX(-40%) translateY(20%); }
+    61% { opacity: 1; }
+    100% { transform: translateX(-40%) translateY(85%); opacity: 0; }
+  }
+  .gate__letter { display: none; text-align: center; position: relative; width: min(91vw, 520px); z-index: 4; }
+  .gate.is-open .gate__letter {
+    display: block;
+    pointer-events: none;
+    animation: gate-reveal .9s 1.12s cubic-bezier(.18, .72, .26, 1) both;
+  }
+  .gate.is-open .gate__letter.is-ready { pointer-events: auto; }
+  @keyframes gate-reveal {
+    0% { opacity: 0; transform: translateY(12%) scale(.71); }
+    100% { opacity: 1; transform: none; }
+  }
+  .gate__paper {
+    background: var(--grain), radial-gradient(ellipse at 64% 22%, #fffcf2, #fff5e2 49%, #f5e6ce 85%, #e9d4b6);
+    color: var(--navy);
+    box-shadow: 0 22px 80px #0007, 0 3px 8px #0004;
+    border-radius: 2px;
+    text-align: left;
+    padding: clamp(30px, 5svh, 50px) clamp(29px, 6vw, 58px);
+    position: relative;
+  }
+  .gate__letterhead {
+    color: #745434;
+    font: .8rem Jost, Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .17em;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #9c753b70;
+  }
+  .gate__dear {
+    font-style: italic;
+    font-size: clamp(2.6rem, 6svh, 3.5rem);
+    margin: .43em 0;
+    letter-spacing: -.04em;
+    line-height: 1.05;
+    outline: none;
+  }
+  .gate__paper p { font-size: clamp(1.32rem, 2.84svh, 1.62rem); line-height: 1.19; margin: .65em 0; text-wrap: pretty; }
+  .gate__paper .gate__ask { font-size: clamp(1.72rem, 4svh, 2.1rem); font-style: italic; margin-bottom: .8em; }
+  .gate__paper::after {
+    content: "";
+    width: 20%;
+    height: 14%;
+    background: url(/intro/heritage-lekki.svg) center / contain no-repeat;
+    position: absolute;
+    right: 10%;
+    bottom: 5.7%;
+    filter: brightness(.73);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
   .gate__walk {
-    position: relative; min-width: min(52vw, 14rem); letter-spacing: 0.14em; text-transform: uppercase; font-size: 1rem;
-    box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.5), 0 0 40px -4px rgba(247, 217, 168, 0.55);
-    animation: gate-breathe 3.6s ease-in-out infinite;
+    display: inline-block;
+    min-width: 152px;
+    text-decoration: none;
+    text-align: center;
+    color: #ffedc4;
+    background: #0d1c33;
+    padding: 14px 24px;
+    font: .95rem Jost, Arial, sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .16em;
+    transition: background .3s;
   }
-  .gate__walk::before {
-    content: ''; position: absolute; inset: -7px; border-radius: inherit; pointer-events: none;
-    border: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
-    animation: gate-ring 3.6s ease-in-out infinite;
+  .gate__close { color: #f7ead5; font: italic 1.32rem var(--f-display); min-height: 44px; margin-top: 12px; }
+  @media (max-width: 850px), (max-aspect-ratio: 1/1) {
+    .gate__header { padding: 3svh 6vw 0; }
+    .gate__brand { width: clamp(83px, 23vw, 110px); }
+    .gate__date { font-size: 1.08rem; }
+    .gate__welcome { display: flex; flex-direction: column; width: min(81vw, 525px); gap: clamp(46px, 8.4svh, 95px); }
+    .gate__main { padding: 5svh 0 15svh; }
+    .gate__intro { text-align: center; }
+    :where(.gate) h1 { font-size: clamp(4.2rem, min(17.7vw, 11svh), 7rem); line-height: .9; }
+    .gate__intro p { font-size: clamp(1.26rem, 4.6vw, 1.65rem); margin-top: 1em; }
+    .gate__sky::before { background-position: 71% center; }
+    .gate__sky::after { background: linear-gradient(#04112265, #0a17322b 60%, #091629ba); }
+    .gate__hint { font-size: .85rem; top: calc(100% + 6svh); }
+    .gate.is-open .gate__envelope { animation-name: gate-lower; }
+    @keyframes gate-lower {
+      0% { transform: rotate(-6deg); }
+      44% { transform: rotate(0deg); }
+      61% { opacity: 1; }
+      100% { transform: translateY(58%); opacity: 0; }
+    }
+    .gate.is-open .gate__welcome { top: 10%; }
   }
-  .gate__walk:focus-visible { outline: 2px solid var(--ivory); outline-offset: 10px; }
-  .gate__micro {
-    top: calc(var(--hz) + 30px + 1.6rem); width: min(88vw, 26rem); margin: 0;
-    font-family: var(--f-label); font-size: 0.8rem; letter-spacing: 0.04em; color: var(--text-dim);
-    text-shadow: 0 1px 8px rgba(5, 8, 15, 0.9);
-    opacity: 0;
+  @media (max-width: 365px) {
+    .gate__brand { width: 76px; }
+    .gate__date { font-size: 1rem; }
   }
-  @media (min-width: 900px) { .gate__micro { font-size: 0.85rem; } }
-  .gate.is-ready .gate__line { animation: gate-rise 1.2s var(--ease-out) 1.4s forwards; }
-  .gate.is-ready .gate__cta { animation: gate-fade 1.2s ease 2s forwards; }
-  .gate.is-ready .gate__micro { animation: gate-fade 1s ease 2.6s forwards; }
-  @keyframes gate-rise { from { opacity: 0; translate: -50% 12px; } to { opacity: 1; translate: -50% 0; } }
-  @keyframes gate-fade { to { opacity: 1; } }
-  @keyframes gate-breathe {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(247, 217, 168, 0.3), 0 0 36px -6px rgba(247, 217, 168, 0.5); }
-    50% { box-shadow: 0 0 0 10px rgba(247, 217, 168, 0), 0 0 64px 2px rgba(247, 217, 168, 0.75); }
+  @media (max-height: 680px) {
+    .gate__header { padding-top: 13px; }
+    .gate__brand { width: 74px; }
+    .gate__letterhead { padding-bottom: 8px; }
+    .gate__dear { margin: .3em 0; }
+    .gate__paper { padding-top: 23px; padding-bottom: 25px; }
+    .gate__paper p { font-size: 1.23rem; }
+    .gate__hint { top: calc(100% + 38px); }
+    .gate.is-open .gate__main { padding-top: 17px; }
+    .gate__close { margin-top: 4px; }
   }
-  @keyframes gate-ring { 0%, 100% { opacity: 0.35; scale: 1; } 50% { opacity: 0.9; scale: 1.03; } }
+  .gate.is-open .gate__welcome { top: var(--initial-y); }
+  @media (max-width: 365px) {
+    :where(.gate) h1 { font-size: 17.8vw; }
+    .gate__intro p { font-size: 1.16rem; }
+    .gate__intro { width: 88vw; }
+  }
+  @media (min-width: 851px) and (min-aspect-ratio: 2/1) {
+    .gate__main { padding-bottom: 105px; }
+    .gate__welcome { width: min(84vw, 235svh); }
+    :where(.gate) h1 { font-size: min(8vw, 20svh); }
+  }
 
-  /* This Way's logo draws itself once, in place, on first paint (src/gate.ts adds .is-drawing) */
+  /* This Way's logo draws itself once, in place, as the envelope clears (src/gate.ts adds .is-drawing) */
   .tw-logo.is-drawing path {
     stroke: currentColor; stroke-width: 1.1; stroke-dasharray: 1; stroke-dashoffset: 1; fill-opacity: 0;
     animation: gate-draw 2.2s var(--ease-in-out) forwards, gate-fill 1.4s ease forwards;
@@ -109,32 +266,25 @@
   @keyframes gate-draw { to { stroke-dashoffset: 0; } }
   @keyframes gate-fill { to { fill-opacity: 1; stroke-opacity: 0; } }
 
-  /* behind the gate: This Way's cue and the chrome wait for the light */
+  /* behind the gate: This Way's cue and the chrome wait for the walk */
   html.is-gated .chrome { opacity: 0; visibility: hidden; }
   .chrome { transition: opacity 1s ease, visibility 0s; }
   html.is-gated .tw-cue { filter: opacity(0); }
   .tw-cue { transition: filter 1.2s ease; }
 
-  /* ── Walk in: the light comes back ── */
-  .gate.is-dawn .gate__inner { opacity: 0; filter: blur(3px); transition: opacity 0.8s ease, filter 0.8s ease; }
-  .gate.is-dawn .gate__walk { pointer-events: none; }
-  .gate.is-dawn .gate__night { opacity: 0; }
-  .gate.is-dawn .gate__dawn { animation: none; opacity: 1; translate: 0 -4svh; }
-  .gate.is-dawn .gate__glow { animation: none; opacity: 1; scale: 1.25 1.6; }
-  .gate.is-dawn .gate__horizon { animation: none; filter: brightness(1.5); }
-  .gate.is-day .gate__dawn { opacity: 0; transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s ease; }
-  .gate.is-day .gate__motes { opacity: 0; transition-duration: 1.2s; }
+  /* ── Walk In: the letter goes, then the shore clears to This Way ── */
+  .gate[aria-busy='true'] .gate__walk { animation: gate-wait 1.4s ease-in-out infinite; }
+  @keyframes gate-wait { 50% { opacity: 0.55; } }
+  .gate.is-dawn { pointer-events: none; }
+  .gate.is-dawn .gate__letter, .gate.is-dawn .gate__header { animation: none; opacity: 0; transition: opacity 0.6s ease; }
+  .gate.is-day { opacity: 0; transition: opacity 1.8s ease; }
   /* deep links and reduced motion: the gate simply fades */
-  .gate.is-quick { transition: opacity 0.45s ease; opacity: 0; }
-  .gate.is-quick * { transition-duration: 0s !important; }
+  .gate.is-quick { opacity: 0; transition: opacity 0.45s ease; }
 
   @media (prefers-reduced-motion: reduce) {
-    .gate__grain, .gate__glow, .gate__horizon, .gate__walk, .gate__walk::before { animation: none; }
-    .gate__motes { display: none; }
-    .gate__dawn { animation-duration: 0.4s; animation-delay: 0s; }
-    .gate.is-ready .gate__line, .gate.is-ready .gate__cta, .gate.is-ready .gate__micro { animation-duration: 0.4s; animation-delay: 0s; }
+    .gate *, .gate *::before, .gate *::after { animation: none !important; transition: none !important; }
+    .gate.is-open .gate__welcome { display: none; }
+    .gate.is-open .gate__letter { opacity: 1; }
     .gate.is-quick { transition-duration: 0.3s; }
   }
-  html[data-save='1'] .gate__motes { display: none; }
-  html:not(.js) .gate__line, html:not(.js) .gate__cta, html:not(.js) .gate__micro, html:not(.js) .gate__dawn { opacity: 1; animation: none; }
 }

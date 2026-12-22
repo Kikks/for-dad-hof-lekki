@@ -1,7 +1,7 @@
 /**
  * Boot. The gate overlay is plain HTML/CSS (index.html, src/gate.ts). This file reads
- * preferences, loads the app and mounts the walk behind the gate at once (This Way is the
- * gate's backdrop), then turns the tap into the walk. Audio is unlocked synchronously inside
+ * preferences, loads the app and mounts the walk behind the gate at once (so it is ready by the
+ * time the letter has been read), then turns the "Walk In" tap into the walk. Audio is unlocked synchronously inside
  * the tap (iOS loses the gesture across an await).
  */
 import './styles/index.css';
@@ -59,33 +59,31 @@ const loadApp = () => (appP ??= appChunk());
 
 const gate = document.getElementById('gate')!;
 const prefs = { reducedMotion: rm, saveData, forceTier };
-const nav = navigator as Navigator & { deviceMemory?: number };
-const lowEnd = forceTier === 0 || (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) <= 2;
-const scene = initGate(gate, { reducedMotion: rm, motes: !saveData && !lowEnd });
+const scene = initGate(gate, { reducedMotion: rm });
 const story = document.getElementById('story')!;
 
-/** The walk, mounted behind the gate: This Way is the gate's backdrop, scroll locked, silent. */
+/** The walk, mounted behind the gate: scroll locked, silent. A failed load is tried again at the tap. */
 let mountP: ReturnType<typeof loadApp> | null = null;
-let mounted = false;
 function mountBehind() {
-  return (mountP ??= loadApp().then(async (app) => {
-    await app.mount({ prefs, primeAudio, gated: true });
-    mounted = true;
-    return app;
-  }));
+  return (mountP ??= loadApp()
+    .then(async (app) => {
+      await app.mount({ prefs, primeAudio, gated: true });
+      return app;
+    })
+    .catch((e) => {
+      mountP = appP = null;
+      throw e;
+    }));
 }
 function gated() {
   html.classList.add('is-gated');
   story.inert = true;
-  mountBehind()
-    .then(() => scene.ready(document.querySelector<SVGSVGElement>('.tw-logo')))
-    .catch((e) => console.error('[boot] failed to mount', e));
-  setTimeout(() => scene.ready(null), 4000); // never leave the gate without its way in
+  mountBehind().catch((e) => console.error('[boot] failed to mount', e));
 }
 
 /**
  * One way in, with sound: audio is primed synchronously inside the tap (iOS loses the gesture
- * across an await), then the light comes back over This Way and the walk is open.
+ * across an await), then the letter clears to This Way and the walk is open.
  */
 async function walkIn() {
   const ctx = primeAudio();
@@ -95,13 +93,13 @@ async function walkIn() {
   const entering = app.enter({ choice: 'sound', ctx, cue: true });
   await scene.open({
     quick: !!app.deepLink(),
+    logo: document.querySelector<SVGSVGElement>('.tw-logo'),
     onLight: () => {
       html.classList.remove('is-gated');
       story.inert = false;
     },
   });
   gate.hidden = true;
-  scene.destroy();
   await entering;
 }
 
@@ -115,24 +113,8 @@ gate.querySelector<HTMLButtonElement>('.gate__walk')!.addEventListener('click', 
   });
 });
 
-/* "See everything" (the skip link) works before, and without, walking in. Once the walk is
-   mounted, app.ts owns every [data-action="archive"] click. */
-async function archiveFromGate() {
-  const app = await loadApp();
-  // Leaving the plain view lands on the gate, with the walk mounted behind it.
-  app.archiveOnly(() => {
-    if (!gate.hidden) gated();
-  });
-}
-document.querySelector('.skip-link[data-action="archive"]')?.addEventListener('click', (e) => {
-  if (mounted || gate.hidden) return;
-  e.preventDefault();
-  archiveFromGate();
-});
-
-if (location.hash === '#archive' || location.pathname.replace(/\/$/, '') === '/archive') archiveFromGate();
 /* QA / sharing shortcut: ?enter=quiet skips the gate (sound needs a tap, so only 'quiet' is honoured). */
-else if (params.get('enter') === 'quiet') {
+if (params.get('enter') === 'quiet') {
   gate.hidden = true;
   loadApp()
     .then((app) => app.start({ choice: 'quiet', ctx: null, prefs, primeAudio }))
