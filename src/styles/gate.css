@@ -2,7 +2,7 @@
 @font-face { font-family: 'Jost'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/jost.woff') format('woff'); }
 
 @layer components {
-  /* ── "With love, from Lekki" ─────────────────────────────────────────────
+  /* ── "With love, from HOF Lekki" ─────────────────────────────────────────────
      The opening: a sealed envelope over the shore at Lekki. Tapping the seal lifts the flap and
      brings up the letter; "Walk In" on the letter clears it all to This Way, which is mounted
      underneath (src/gate.ts). Designed in Intro Screen/For-DAD-With-Love; these are its rules,

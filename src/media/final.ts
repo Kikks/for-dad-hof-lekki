@@ -19,7 +19,7 @@ const film = (name: string, duration: number): MediaEntry['video'] => ({
 });
 
 const FINAL: Record<string, MediaEntry> = {
-  'final.film': { slot: 'final.film', kind: 'video', status: 'final', video: film('film.v1', 760.1) },
+  'final.film': { slot: 'final.film', kind: 'video', status: 'final', video: film('film.v2', 759.9) },
   'final.testimonials': { slot: 'final.testimonials', kind: 'video', status: 'final', video: film('testimonials.v1', 372.2) },
   'final.kids': { slot: 'final.kids', kind: 'video', status: 'final', video: film('kids.v1', 34.2) },
   'final.soundtrack': {

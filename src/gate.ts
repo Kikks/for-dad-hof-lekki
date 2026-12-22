@@ -1,5 +1,5 @@
 /**
- * The gate: "With love, from Lekki". A sealed envelope over the shore; tapping the seal opens it
+ * The gate: "With love, from HOF Lekki". A sealed envelope over the shore; tapping the seal opens it
  * and brings up the letter, and "Walk In" on the letter is the one way into the walk. The walk is
  * mounted underneath while the letter is read, so the letter clears straight to This Way, whose
  * logo draws itself as it comes into view. main.ts owns the "Walk In" tap, the audio and the app.

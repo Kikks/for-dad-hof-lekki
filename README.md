@@ -67,7 +67,7 @@ The browser's reduced-motion setting switches the site to crossfades and static 
 
 ### The gate
 
-The gate is a sealed envelope over the shore ("With love, from Lekki"). Tapping the seal opens the letter, and **Walk In** on the letter is the one way into the walk (`index.html`, `src/gate.ts`, `src/styles/gate.css`; pictures from `scripts/media/intro.mjs`). The whole walk is mounted behind it while the letter is read (`mount` in `src/app.ts`), with scroll locked and nothing playing.
+The gate is a sealed envelope over the shore ("With love, from HOF Lekki"). Tapping the seal opens the letter, and **Walk In** on the letter is the one way into the walk (`index.html`, `src/gate.ts`, `src/styles/gate.css`; pictures from `scripts/media/intro.mjs`). The whole walk is mounted behind it while the letter is read (`mount` in `src/app.ts`), with scroll locked and nothing playing.
 
 **Walk In** starts the walk with sound on: the audio is unlocked inside the tap, the letter clears to This Way, and the logo draws itself in place. With reduced motion, or a deep link (`#film`), the gate simply fades, and a deep link then jumps to its scene.
 
